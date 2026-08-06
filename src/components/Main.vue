@@ -19,11 +19,14 @@ const currentView = ref<'website' | 'dashboard'>('website');
 
 const toggleTheme = () => {
   isDark.value = !isDark.value;
+  console.log("Toggle Theme clicked. New value:", isDark.value);
   if (isDark.value) {
     document.documentElement.classList.add('dark-mode', 'dark');
+    document.body.classList.add('dark-mode', 'dark');
     localStorage.setItem('theme', 'dark');
   } else {
     document.documentElement.classList.remove('dark-mode', 'dark');
+    document.body.classList.remove('dark-mode', 'dark');
     localStorage.setItem('theme', 'light');
   }
 };
@@ -125,9 +128,11 @@ onMounted(() => {
   if (savedTheme === 'dark' || (!savedTheme && systemPrefersDark)) {
     isDark.value = true;
     document.documentElement.classList.add('dark-mode', 'dark');
+    document.body.classList.add('dark-mode', 'dark');
   } else {
     isDark.value = false;
     document.documentElement.classList.remove('dark-mode', 'dark');
+    document.body.classList.remove('dark-mode', 'dark');
   }
 
   // Smooth page intro timeline
@@ -175,116 +180,118 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <!-- Global Premium Spotlight Glow follow -->
-  <div class="spotlight-follow" :style="spotlightStyle"></div>
+  <div class="min-h-screen w-full bg-[#F8F6F3] dark:bg-[#121212] transition-colors duration-300 relative overflow-x-hidden">
+    <!-- Global Premium Spotlight Glow follow -->
+    <div class="spotlight-follow" :style="spotlightStyle"></div>
 
-  <!-- Floating Active Premium Navigation bar -->
-  <header class="floating-navbar" :class="{ 'navbar-hidden': !navbarVisible }">
-    <div class="navbar-wrapper">
-      <div class="navbar-brand-group">
-        <!-- High-quality self-drawing line-drawing brand mark with SVG dash-array -->
-        <svg class="brand-logo" viewBox="0 0 50 50">
-          <path class="logo-path" d="M15 15 L25 35 L35 15" stroke="#F5A623" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-          <path class="logo-path-accent" d="M10 22 L25 40 L40 22" stroke="#E8951A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.7"/>
-        </svg>
-        <span class="brand-name text-xl font-extrabold tracking-tight">{{ t('nav.logo') }}</span>
-      </div>
-
-      <div class="nav-right-group">
-        <!-- Elegant theme toggle -->
-        <button 
-          @click="toggleTheme" 
-          class="theme-toggle-btn-circle" 
-          :aria-label="isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
-        >
-          <span v-if="isDark" class="theme-icon">☀️</span>
-          <span v-else class="theme-icon">🌙</span>
-        </button>
-
-        <!-- Premium pills language switcher -->
-        <div dir="ltr" class="lang-switcher">
-          <button 
-            @click="setLocale('en')" 
-            :class="{ active: locale === 'en' }"
-            class="lang-btn"
-          >
-            EN
-          </button>
-          <button 
-            @click="setLocale('fr')" 
-            :class="{ active: locale === 'fr' }"
-            class="lang-btn"
-          >
-            FR
-          </button>
-          <button 
-            @click="setLocale('ar')" 
-            :class="{ active: locale === 'ar' }"
-            class="lang-btn lang-btn-ar"
-          >
-            AR
-          </button>
+    <!-- Floating Active Premium Navigation bar -->
+    <header class="floating-navbar" :class="{ 'navbar-hidden': !navbarVisible }">
+      <div class="navbar-wrapper">
+        <div class="navbar-brand-group">
+          <!-- High-quality self-drawing line-drawing brand mark with SVG dash-array -->
+          <svg class="brand-logo" viewBox="0 0 50 50">
+            <path class="logo-path" d="M15 15 L25 35 L35 15" stroke="#F5A623" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <path class="logo-path-accent" d="M10 22 L25 40 L40 22" stroke="#E8951A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.7"/>
+          </svg>
+          <span class="brand-name text-xl font-extrabold tracking-tight">{{ t('nav.logo') }}</span>
         </div>
 
-        <div class="nav-cta-wrap flex items-center gap-2">
+        <div class="nav-right-group">
+          <!-- Elegant theme toggle -->
           <button 
-            @click="currentView = currentView === 'website' ? 'dashboard' : 'website'"
-            class="px-4 py-1.5 text-xs font-bold rounded-full transition-all duration-200 border"
-            :class="currentView === 'dashboard' ? 'bg-amber-400 border-amber-400 text-slate-900 hover:bg-amber-500' : 'bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-700 dark:text-slate-100'"
+            @click="toggleTheme" 
+            class="theme-toggle-btn-circle" 
+            :aria-label="isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
           >
-            {{ currentView === 'website' ? '🔑 Admin' : '🌐 Website' }}
+            <span v-if="isDark" class="theme-icon">☀️</span>
+            <span v-else class="theme-icon">🌙</span>
           </button>
-          <a href="#contact" @click="smoothScrollTo('contact', $event)" class="nav-premium-btn" v-if="currentView === 'website'">
-            {{ t('nav.consult') }}
-          </a>
+
+          <!-- Premium pills language switcher -->
+          <div dir="ltr" class="lang-switcher">
+            <button 
+              @click="setLocale('en')" 
+              :class="{ active: locale === 'en' }"
+              class="lang-btn"
+            >
+              EN
+            </button>
+            <button 
+              @click="setLocale('fr')" 
+              :class="{ active: locale === 'fr' }"
+              class="lang-btn"
+            >
+              FR
+            </button>
+            <button 
+              @click="setLocale('ar')" 
+              :class="{ active: locale === 'ar' }"
+              class="lang-btn lang-btn-ar"
+            >
+              AR
+            </button>
+          </div>
+
+          <div class="nav-cta-wrap flex items-center gap-2">
+            <button 
+              @click="currentView = currentView === 'website' ? 'dashboard' : 'website'"
+              class="px-4 py-1.5 text-xs font-bold rounded-full transition-all duration-200 border"
+              :class="currentView === 'dashboard' ? 'bg-amber-400 border-amber-400 text-slate-900 hover:bg-amber-500' : 'bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-700 dark:text-slate-100'"
+            >
+              {{ currentView === 'website' ? '🔑 Admin' : '🌐 Website' }}
+            </button>
+            <a href="#contact" @click="smoothScrollTo('contact', $event)" class="nav-premium-btn" v-if="currentView === 'website'">
+              {{ t('nav.consult') }}
+            </a>
+          </div>
         </div>
       </div>
-    </div>
-    <!-- Bottom line reading progress -->
-    <div class="scroll-progress-bar" :style="{ width: scrollProgress + '%' }"></div>
-  </header>
+      <!-- Bottom line reading progress -->
+      <div class="scroll-progress-bar" :style="{ width: scrollProgress + '%' }"></div>
+    </header>
 
-  <div v-if="currentView === 'website'" class="parent">
-    <!-- Section 1: Our Team -->
-    <div class="div1">
-       <TeamSection />
+    <div v-if="currentView === 'website'" class="parent">
+      <!-- Section 1: Our Team -->
+      <div class="div1">
+         <TeamSection />
+      </div>
+
+      <!-- Section 2: Hero Banner -->
+      <div class="div2">
+          <HeroSection />
+      </div>
+
+      <!-- Section 3: Our Programs -->
+      <div class="div3">
+        <ProgramSection />
+      </div>
+
+      <!-- Section 4: Top Destinations -->
+      <div class="div4">
+        <DestinationList />
+      </div>
+
+      <!-- Section 5: Our Services -->
+      <div class="div5">
+        <ServicesSection />
+      </div>
+
+      <!-- Section 6: Contact Info & Footer -->
+      <div class="div6">
+        <ContactSection />
+      </div>
     </div>
 
-    <!-- Section 2: Hero Banner -->
-    <div class="div2">
-        <HeroSection />
+    <div v-else class="w-full h-screen pt-32 pb-6 px-4 md:px-10 flex flex-col overflow-hidden">
+      <Dashboard class="flex-1 min-h-0" />
     </div>
 
-    <!-- Section 3: Our Programs -->
-    <div class="div3">
-      <ProgramSection />
-    </div>
+    <!-- Animated Sponsors/Partners Section -->
+    <SponsorsSection v-if="currentView === 'website'" />
 
-    <!-- Section 4: Top Destinations -->
-    <div class="div4">
-      <DestinationList />
-    </div>
-
-    <!-- Section 5: Our Services -->
-    <div class="div5">
-      <ServicesSection />
-    </div>
-
-    <!-- Section 6: Contact Info & Footer -->
-    <div class="div6">
-      <ContactSection />
-    </div>
+    <!-- Fullscreen GSAP Expansion Overlay detailed pages -->
+    <ExpandedCardModal :activeCard="activeCard" @close="closeCard" />
   </div>
-
-  <div v-else class="max-w-7xl mx-auto px-4 md:px-8 pt-36 pb-24 mt-4">
-    <Dashboard />
-  </div>
-
-  <!-- Animated Sponsors/Partners Section -->
-  <SponsorsSection v-if="currentView === 'website'" />
-
-  <!-- Fullscreen GSAP Expansion Overlay detailed pages -->
-  <ExpandedCardModal :activeCard="activeCard" @close="closeCard" />
 </template>
 
 <style scoped>

@@ -1235,6 +1235,26 @@ button {
   transform: scale(1.15);
   
 }
+.sidebarbtn{
+  padding:12px;
+  border-radius:12px;
+  background-color: #F5A623;
+  border:none;
+  color:white;
+  font-size:12px;
+  font-weight:600;
+  cursor:pointer;
+  transition:background-color var(--transition-fast);
+}
+.sidebarbtndiactive{
+  background-color: #9e9689;
+  color: white;
+  padding:12px;
+  border-radius:12px;
+  font-size:12px;
+  font-weight:600;
+  cursor:pointer;
+}
 /* ===========================
    Tablet / Laptop (1200px)
 =========================== */
