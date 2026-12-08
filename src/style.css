@@ -1,10 +1,9 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 /* ============================================
    TRIPORA - Global Styles & Design System
    ============================================ */
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
 
 /* ---------- CSS Custom Properties ---------- */
 :root {
@@ -27,8 +26,8 @@
   --color-border: #E5E0D8;
 
   /* Typography */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   /* Spacing */
   --gap: 8px;
@@ -41,71 +40,59 @@
   --transition-slow: 0.5s ease;
 }
 
-/* ---------- Dark Mode Variables ---------- */
-html.dark-mode {
-  --color-dark: #FFFFFF;
-  --color-dark-soft: #F8F6F3;
-  --color-text: #E5E0D8;
-  --color-text-light: #B5B0A8;
-  --color-text-muted: #858078;
-  --color-white: #1A1A1A;
-  --color-off-white: #121212;
-  --color-cream: #1C140A;
-  --color-bg-card: #222222;
-  --color-bg-dark: #121212;
-  --color-border: #2D2D2D;
-}
+/* ---------- Reset (layered so Tailwind utilities are never overridden) ---------- */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 
-/* ---------- Reset ---------- */
-*,
-*::before,
-*::after {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+  html, body, #app {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
 
-html, body, #app {
-  height: 100%;
-  margin: 0;
-  padding: 0;
-}
+  html {
+    font-size: 16px;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
 
-html {
-  font-size: 16px;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  scroll-behavior: smooth;
-}
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-text);
+    background: var(--color-off-white);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
 
-body {
-  font-family: var(--font-sans);
-  color: var(--color-text);
-  background: var(--color-off-white);
-  line-height: 1.6;
-  overflow-x: hidden;
-}
+  img {
+    max-width: 100%;
+    display: block;
+  }
 
-img {
-  max-width: 100%;
-  display: block;
-}
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
 
-a {
-  text-decoration: none;
-  color: inherit;
-}
+  ul, ol {
+    list-style: none;
+  }
 
-ul, ol {
-  list-style: none;
-}
-
-button {
-  border: none;
-  outline: none;
-  cursor: pointer;
-  font-family: inherit;
-  background: transparent;
+  button {
+    border: none;
+    outline: none;
+    cursor: pointer;
+    font-family: inherit;
+    background: transparent;
+  }
 }
 
 /* ---------- Bento Grid Layout ---------- */
@@ -185,9 +172,9 @@ button {
 
 /* ---------- Utility Classes ---------- */
 .section-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-weight: 800;
-  font-style: italic;
+  letter-spacing: -0.02em;
 }
 
 .highlight-underline {
@@ -244,9 +231,10 @@ button {
 }
 
 .team__title {
-  font-family: var(--font-serif);
-  font-size: 2.2rem;
-  font-weight: 900;
+  font-family: var(--font-sans);
+  font-size: 2.1rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
   line-height: 1.1;
   color: var(--color-dark);
   margin-bottom: 8px;
@@ -390,10 +378,9 @@ button {
 }
 
 .team__quote {
-  font-family: var(--font-serif);
-  font-size: 1rem;
-  font-weight: 800;
-  font-style: italic;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 700;
   color: var(--color-dark);
 }
 
@@ -445,15 +432,16 @@ button {
 }
 
 .services__title {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 2rem;
-  font-weight: 900;
+  font-weight: 800;
+  letter-spacing: -0.025em;
   line-height: 1.1;
   color: white;
 }
 
 .services__title em {
-  font-style: italic;
+  font-style: normal;
   color: var(--color-primary);
 }
 
@@ -537,9 +525,10 @@ button {
 }
 
 .programs__title {
-  font-family: var(--font-serif);
-  font-size: 1.8rem;
-  font-weight: 900;
+  font-family: var(--font-sans);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
   line-height: 1.1;
   color: var(--color-dark);
 }
@@ -817,10 +806,11 @@ button {
 }
 
 .hero__title {
-  font-family: var(--font-serif);
-  font-size: clamp(2rem, 5vw, 3.2rem);
-  font-weight: 900;
-  line-height: 1.05;
+  font-family: var(--font-sans);
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
   color: white;
   margin-bottom: 12px;
 }
@@ -830,7 +820,7 @@ button {
 }
 
 .hero__title em {
-  font-style: italic;
+  font-style: normal;
   color: var(--color-primary);
 }
 
@@ -1042,9 +1032,10 @@ button {
 }
 
 .top-destinations__title {
-  font-family: var(--font-serif);
-  font-size: 1.8rem;
-  font-weight: 900;
+  font-family: var(--font-sans);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
   color: var(--color-dark);
 }
 
@@ -1104,25 +1095,32 @@ button {
 .dest-card__tag {
   position: absolute;
   bottom: 10px;
-  left: 10px;
+  left: 8px;
+  max-width: calc(100% - 16px);
   background: var(--color-primary);
-  padding: 4px 10px;
-  border-radius: 20px;
-  display: flex;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  gap: 5px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
   z-index: 2;
 }
 
 .dest-card__pin {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
+  flex-shrink: 0;
+  line-height: 1;
 }
 
 .dest-card__name {
   color: var(--color-dark);
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .contact {
   height: 100%;
@@ -1141,9 +1139,10 @@ button {
 }
 
 .contact__title {
-  font-family: var(--font-serif);
-  font-size: 1.5rem;
-  font-weight: 900;
+  font-family: var(--font-sans);
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   line-height: 1.15;
   color: var(--color-dark);
   margin-bottom: 12px;
@@ -1358,7 +1357,7 @@ button {
   /* Contact */
   .div6{
     order:6;
-    min-height:260px;
+    min-height:150px;
   }
 
 }

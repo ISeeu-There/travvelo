@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { uploadImageFile } from '../../supabase';
 
 const props = withDefaults(
@@ -30,6 +30,10 @@ const isUploading = ref(false);
 const uploadError = ref('');
 const inputMode = ref<'upload' | 'url'>('upload');
 const manualUrl = ref(props.modelValue || '');
+
+watch(() => props.modelValue, (val) => {
+  manualUrl.value = val || '';
+});
 
 const triggerBrowse = () => {
   fileInputRef.value?.click();
@@ -235,11 +239,6 @@ const applyManualUrl = () => {
   border-radius: 9999px;
   border: 1px solid rgba(229, 224, 216, 0.6);
 }
-:global(.dark) .mode-pills,
-:global(.dark-mode) .mode-pills {
-  background: rgba(30, 41, 59, 0.5);
-  border-color: #334155;
-}
 
 .mode-btn {
   font-size: 9px;
@@ -252,21 +251,12 @@ const applyManualUrl = () => {
   cursor: pointer;
   transition: all 0.2s ease;
 }
-:global(.dark) .mode-btn,
-:global(.dark-mode) .mode-btn {
-  color: #94a3b8;
-}
 
 .mode-btn.active {
   background: #ffffff;
   color: #F5A623;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   font-weight: 800;
-}
-:global(.dark) .mode-btn.active,
-:global(.dark-mode) .mode-btn.active {
-  background: #0f172a;
-  color: #F5A623;
 }
 
 /* Dropzone Box */
@@ -281,11 +271,6 @@ const applyManualUrl = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-:global(.dark) .dropzone-box,
-:global(.dark-mode) .dropzone-box {
-  background: rgba(30, 41, 59, 0.2);
-  border-color: #334155;
 }
 
 .dropzone-box:hover {
@@ -318,10 +303,6 @@ const applyManualUrl = () => {
   justify-content: center;
   box-shadow: 0 2px 6px rgba(245, 166, 35, 0.1);
 }
-:global(.dark) .upload-icon-bubble,
-:global(.dark-mode) .upload-icon-bubble {
-  background: #1e293b;
-}
 
 .upload-icon-svg {
   width: 20px;
@@ -338,10 +319,6 @@ const applyManualUrl = () => {
   font-size: 11px;
   font-weight: 700;
   color: #1e293b;
-}
-:global(.dark) .dropzone-title,
-:global(.dark-mode) .dropzone-title {
-  color: #f1f5f9;
 }
 
 .dropzone-meta {
@@ -388,11 +365,6 @@ const applyManualUrl = () => {
   border: 1px solid #E5E0D8;
   border-radius: 20px;
   padding: 0.75rem;
-}
-:global(.dark) .preview-card,
-:global(.dark-mode) .preview-card {
-  background: #1a1a1a;
-  border-color: #334155;
 }
 
 .preview-card.circle-mode {
@@ -512,12 +484,6 @@ const applyManualUrl = () => {
   font-size: 0.75rem;
   outline: none;
 }
-:global(.dark) .url-input,
-:global(.dark-mode) .url-input {
-  background-color: rgba(30, 41, 59, 0.4);
-  border-color: #334155;
-  color: #ffffff;
-}
 .url-input:focus {
   border-color: #F5A623;
 }
@@ -542,11 +508,6 @@ const applyManualUrl = () => {
   background: rgba(255, 248, 237, 0.3);
   border-radius: 10px;
   border: 1px dashed #E5E0D8;
-}
-:global(.dark) .url-mini-preview,
-:global(.dark-mode) .url-mini-preview {
-  background: rgba(30, 41, 59, 0.2);
-  border-color: #334155;
 }
 
 .url-thumb {

@@ -1,85 +1,30 @@
 <script setup lang="ts">
 import { inject, computed } from 'vue';
 import { useI18n } from '../i18n';
+import { store, type TeamMember } from '../store';
 import teamYassine from '../assets/team-yassine.png';
-import teamLina from '../assets/team-lina.png';
-import teamAmine from '../assets/team-amine.png';
-import teamSara from '../assets/team-sara.png';
-import teamRiad from '../assets/team-riad.png';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const openCard = inject<(type: string, data: any, event: MouseEvent) => void>('openCard');
 
-const members = [
-  {
-    id: 'yassine',
-    name: 'Yassine B.',
-    role: 'Founder & CEO',
-    image: teamYassine,
-    bio: 'Yassine is an explorer and entrepreneur with over 15 years in luxury tourism. Having traversed 6 continents, his mission is to build highly curated journeys that respect local ecosystems.',
-    languages: 'Arabic, French, English, Spanish',
-    experienceYears: '15 Years',
-    countriesVisited: 84,
-    favDest: 'Kyoto, Japan'
-  },
-  {
-    id: 'lina',
-    name: 'Lina D.',
-    role: 'Travel Planner',
-    image: teamLina,
-    bio: 'Lina specializes in custom European retreats and cultural getaways. Her attention to detail and relationships with boutique hotels ensures a flawless trip.',
-    languages: 'French, English, Italian',
-    experienceYears: '6 Years',
-    countriesVisited: 32,
-    favDest: 'Amalfi Coast, Greece'
-  },
-  {
-    id: 'amine',
-    name: 'Amine K.',
-    role: 'Experience Manager',
-    image: teamAmine,
-    bio: 'Amine leads our physical exploration routes and verifies each local guide. If you are doing an alpine assault, Amine personally coordinates the safety packets.',
-    languages: 'Arabic, English, Berber',
-    experienceYears: '8 Years',
-    countriesVisited: 22,
-    favDest: 'Atlas Mountains, Algeria'
-  },
-  {
-    id: 'sara',
-    name: 'Sara M.',
-    role: 'Customer Care',
-    image: teamSara,
-    bio: 'Sara ensures your journey is comfortable from takeoff to return. Available 24/7, she acts as your primary liaison during any flight or weather changes.',
-    languages: 'English, French, Turkish',
-    experienceYears: '5 Years',
-    countriesVisited: 18,
-    favDest: 'Cappadocia, Turkey'
-  },
-  {
-    id: 'riad',
-    name: 'Riad T.',
-    role: 'Operations',
-    image: teamRiad,
-    bio: 'Riad handles international logistics, insurance approvals, and private jet chartering operations. The backbone of Trevvelo.',
-    languages: 'Arabic, English, French',
-    experienceYears: '10 Years',
-    countriesVisited: 41,
-    favDest: 'Dubai, UAE'
-  }
-];
-
 const translatedMembers = computed(() => {
-  return members.map(m => ({
+  return store.teamMembers.map((m: TeamMember) => ({
     ...m,
-    role: t('team.member.' + m.id + '.role'),
-    bio: t('team.member.' + m.id + '.bio'),
-    favDest: t('team.member.' + m.id + '.favDest')
+    role: locale.value === 'ar' ? (m.roleAr || m.role) : locale.value === 'fr' ? (m.roleFr || m.role) : m.role,
+    bio: locale.value === 'ar' ? (m.bioAr || m.bio) : locale.value === 'fr' ? (m.bioFr || m.bio) : m.bio
   }));
 });
 
 const handleCardClick = (member: any, event: MouseEvent) => {
   if (openCard) {
     openCard('team', member, event);
+  }
+};
+
+const handleImgError = (event: Event) => {
+  const img = event.target as HTMLImageElement | null;
+  if (img && img.src !== teamYassine) {
+    img.src = teamYassine;
   }
 };
 </script>
@@ -89,7 +34,6 @@ const handleCardClick = (member: any, event: MouseEvent) => {
     <div class="team__header">
       <div class="team__title-wrapper">
         <h2 class="team__title">{{ t('team.title1') }}<br><span class="highlight-circle">{{ t('team.title2') }}</span></h2>
-        <!-- Simple line decoration representing a paper plane path -->
         <svg class="team__plane-path" viewBox="0 0 100 50" fill="none">
           <path d="M5 45 C 20 10, 60 10, 85 20" stroke="#1A1A1A" stroke-width="1.5" stroke-dasharray="4 3"/>
           <path d="M85 20 L 78 15 M 85 20 L 80 27" stroke="#1A1A1A" stroke-width="1.5"/>
@@ -100,11 +44,11 @@ const handleCardClick = (member: any, event: MouseEvent) => {
       </p>
     </div>
 
-    <div class="team__grid">
-      <!-- Founder & CEO -->
+    <div class="team__grid" v-if="translatedMembers.length > 0">
+      <!-- Lead Guide / Founder -->
       <div class="team-card team-card--ceo cursor-pointer group float-ambient-1" @click="handleCardClick(translatedMembers[0], $event)">
         <div class="team-card__image-container overflow-hidden">
-          <img :src="translatedMembers[0].image" :alt="translatedMembers[0].name" class="team-card__img transition-transform duration-500 group-hover:scale-110" />
+          <img :src="translatedMembers[0].image" :alt="translatedMembers[0].name" @error="handleImgError" class="team-card__img transition-transform duration-500 group-hover:scale-110" referrerpolicy="no-referrer" />
         </div>
         <div class="team-card__info transition-transform duration-300 group-hover:-translate-y-1">
           <h3 class="team-card__name flex items-center justify-between">
@@ -116,17 +60,17 @@ const handleCardClick = (member: any, event: MouseEvent) => {
         </div>
       </div>
 
-      <!-- Grid for other team members -->
-      <div class="team__subgrid">
-        <div 
-          v-for="(m, idx) in translatedMembers.slice(1)" 
-          :key="m.id" 
+      <!-- Grid for remaining team members -->
+      <div class="team__subgrid" v-if="translatedMembers.length > 1">
+        <div
+          v-for="(m, idx) in translatedMembers.slice(1)"
+          :key="m.id"
           :class="idx % 2 === 0 ? 'float-ambient-2' : 'float-ambient-1'"
-          class="team-card cursor-pointer group" 
+          class="team-card cursor-pointer group"
           @click="handleCardClick(m, $event)"
         >
           <div class="team-card__image-container overflow-hidden">
-            <img :src="m.image" :alt="m.name" class="team-card__img transition-transform duration-500 group-hover:scale-110" />
+            <img :src="m.image" :alt="m.name" @error="handleImgError" class="team-card__img transition-transform duration-500 group-hover:scale-110" referrerpolicy="no-referrer" />
           </div>
           <div class="team-card__info transition-transform duration-300 group-hover:-translate-y-1">
             <h3 class="team-card__name flex items-center justify-between">
@@ -140,7 +84,3 @@ const handleCardClick = (member: any, event: MouseEvent) => {
     </div>
   </section>
 </template>
-
-<style scoped>
-
-</style>

@@ -9,27 +9,13 @@ import ServicesSection from "./ServicesSection.vue";
 import ContactSection from "./ContactSection.vue";
 import SponsorsSection from "./SponsorsSection.vue";
 import ExpandedCardModal from "./ExpandedCardModal.vue";
+import AllProgramsView from "./AllProgramsView.vue";
 import { useI18n } from "../i18n";
 import Dashboard from "./Dashboard.vue";
 
 const { locale, setLocale, t } = useI18n();
 
-const isDark = ref(false);
-const currentView = ref<'website' | 'dashboard'>('website');
-
-const toggleTheme = () => {
-  isDark.value = !isDark.value;
-  console.log("Toggle Theme clicked. New value:", isDark.value);
-  if (isDark.value) {
-    document.documentElement.classList.add('dark-mode', 'dark');
-    document.body.classList.add('dark-mode', 'dark');
-    localStorage.setItem('theme', 'dark');
-  } else {
-    document.documentElement.classList.remove('dark-mode', 'dark');
-    document.body.classList.remove('dark-mode', 'dark');
-    localStorage.setItem('theme', 'light');
-  }
-};
+const currentView = ref<'website' | 'programs' | 'dashboard'>('website');
 
 // Active Card state for expansion
 const activeCard = ref<{
@@ -48,6 +34,13 @@ provide('openCard', openCard);
 const closeCard = () => {
   activeCard.value = null;
 };
+
+const openAllPrograms = () => {
+  activeCard.value = null;
+  currentView.value = 'programs';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+provide('openAllPrograms', openAllPrograms);
 
 // Spotlight tracking coordinates
 const mouseX = ref(0);
@@ -122,18 +115,10 @@ onMounted(() => {
   window.addEventListener('scroll', handleScroll, { passive: true });
   mouseFrameId = requestAnimationFrame(updateMousePosition);
 
-  // Load saved theme preference
-  const savedTheme = localStorage.getItem('theme');
-  const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  if (savedTheme === 'dark' || (!savedTheme && systemPrefersDark)) {
-    isDark.value = true;
-    document.documentElement.classList.add('dark-mode', 'dark');
-    document.body.classList.add('dark-mode', 'dark');
-  } else {
-    isDark.value = false;
-    document.documentElement.classList.remove('dark-mode', 'dark');
-    document.body.classList.remove('dark-mode', 'dark');
-  }
+  // Enforce light/white theme only
+  document.documentElement.classList.remove('dark-mode', 'dark');
+  document.body.classList.remove('dark-mode', 'dark');
+  localStorage.removeItem('theme');
 
   // Smooth page intro timeline
   gsap.from('.parent > div', {
@@ -180,33 +165,27 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen w-full bg-[#F8F6F3] dark:bg-[#121212] transition-colors duration-300 relative overflow-x-hidden">
+  <div class="min-h-screen w-full bg-[#F8F6F3] transition-colors duration-300 relative overflow-x-hidden">
     <!-- Global Premium Spotlight Glow follow -->
     <div class="spotlight-follow" :style="spotlightStyle"></div>
 
     <!-- Floating Active Premium Navigation bar -->
     <header class="floating-navbar" :class="{ 'navbar-hidden': !navbarVisible }">
       <div class="navbar-wrapper">
-        <div class="navbar-brand-group">
+        <button
+          type="button"
+          @click="currentView = 'website'"
+          class="navbar-brand-group cursor-pointer bg-transparent border-none p-0 text-left"
+        >
           <!-- High-quality self-drawing line-drawing brand mark with SVG dash-array -->
           <svg class="brand-logo" viewBox="0 0 50 50">
             <path class="logo-path" d="M15 15 L25 35 L35 15" stroke="#F5A623" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
             <path class="logo-path-accent" d="M10 22 L25 40 L40 22" stroke="#E8951A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.7"/>
           </svg>
           <span class="brand-name text-xl font-extrabold tracking-tight">{{ t('nav.logo') }}</span>
-        </div>
+        </button>
 
         <div class="nav-right-group">
-          <!-- Elegant theme toggle -->
-          <button 
-            @click="toggleTheme" 
-            class="theme-toggle-btn-circle" 
-            :aria-label="isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
-          >
-            <span v-if="isDark" class="theme-icon">☀️</span>
-            <span v-else class="theme-icon">🌙</span>
-          </button>
-
           <!-- Premium pills language switcher -->
           <div dir="ltr" class="lang-switcher">
             <button 
@@ -233,14 +212,21 @@ onUnmounted(() => {
           </div>
 
           <div class="nav-cta-wrap flex items-center gap-2">
-            <button 
-              @click="currentView = currentView === 'website' ? 'dashboard' : 'website'"
-              class="px-4 py-1.5 text-xs font-bold rounded-full transition-all duration-200 border"
-              :class="currentView === 'dashboard' ? 'bg-amber-400 border-amber-400 text-slate-900 hover:bg-amber-500' : 'bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-700 dark:text-slate-100'"
+            <button
+              v-if="currentView === 'programs'"
+              @click="currentView = 'website'"
+              class="px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 border border-[#E5E0D8] bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer"
             >
-              {{ currentView === 'website' ? '🔑 Admin' : '🌐 Website' }}
+              ← {{ t('programs.backHome') }}
             </button>
-            <a href="#contact" @click="smoothScrollTo('contact', $event)" class="nav-premium-btn" v-if="currentView === 'website'">
+            <button 
+              @click="currentView = currentView === 'dashboard' ? 'website' : 'dashboard'"
+              class="px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 border cursor-pointer"
+              :class="currentView === 'dashboard' ? 'bg-amber-400 border-amber-400 text-slate-900 hover:bg-amber-500' : 'border-[#E5E0D8] bg-slate-100 hover:bg-slate-200 text-slate-800'"
+            >
+              {{ currentView === 'dashboard' ? '🌐 Website' : '🔑 Admin' }}
+            </button>
+            <a href="#contact" @click="smoothScrollTo('contact', $event)" class="nav-premium-btn nav-consult-desktop" v-if="currentView === 'website'">
               {{ t('nav.consult') }}
             </a>
           </div>
@@ -282,12 +268,14 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <div v-else class="w-full h-screen pt-32 pb-6 px-4 md:px-10 flex flex-col overflow-hidden">
+    <AllProgramsView v-else-if="currentView === 'programs'" />
+
+    <div v-else class="dashboard-shell-wrap">
       <Dashboard class="flex-1 min-h-0" />
     </div>
 
     <!-- Animated Sponsors/Partners Section -->
-    <SponsorsSection v-if="currentView === 'website'" />
+    <SponsorsSection v-if="currentView === 'website' || currentView === 'programs'" />
 
     <!-- Fullscreen GSAP Expansion Overlay detailed pages -->
     <ExpandedCardModal :activeCard="activeCard" @close="closeCard" />
@@ -303,22 +291,15 @@ onUnmounted(() => {
   transform: translateX(-50%);
   width: 95%;
   max-width: 1200px;
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(24px);
-  border: 1px solid rgba(229, 224, 216, 0.65);
+  border: 1px solid rgba(229, 224, 216, 0.75);
   border-radius: 30px;
   z-index: 900;
   padding: 10px 24px;
   transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s, border-color 0.3s;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
   overflow: hidden; /* Clips the inner progress bar to match the rounded pill shape perfectly */
-}
-
-:global(.dark) .floating-navbar,
-:global(.dark-mode) .floating-navbar {
-  background: rgba(15, 23, 42, 0.85);
-  border-color: rgba(51, 65, 85, 0.5);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
 .floating-navbar.navbar-hidden {
@@ -433,8 +414,29 @@ onUnmounted(() => {
 
 /* Base grid styling */
 .parent {
-  padding-top: 80px; /* Space for floating navbar */
+  padding-top: 90px !important; /* Space for floating navbar */
   transition: filter 0.5s;
+}
+
+.dashboard-shell-wrap {
+  width: 100%;
+  min-height: 100vh;
+  padding: 108px 16px 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 768px) {
+  .dashboard-shell-wrap {
+    padding: 116px 40px 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dashboard-shell-wrap {
+    height: 100vh;
+    overflow: hidden;
+  }
 }
 
 /* Nav right group, Language Switcher & Buttons */
@@ -475,22 +477,10 @@ onUnmounted(() => {
   color: var(--color-dark);
 }
 
-:global(.dark) .lang-btn:hover,
-:global(.dark-mode) .lang-btn:hover {
-  color: #F5A623;
-}
-
 .lang-btn.active {
   background: var(--color-dark);
   color: var(--color-white);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-}
-
-:global(.dark) .lang-btn.active,
-:global(.dark-mode) .lang-btn.active {
-  background: #F5A623 !important;
-  color: #0b1120 !important;
-  box-shadow: 0 2px 6px rgba(245, 166, 35, 0.25);
 }
 
 .lang-btn-ar {
@@ -499,12 +489,15 @@ onUnmounted(() => {
 
 /* Responsive adjustments for narrow viewports */
 @media (max-width: 640px) {
-  .nav-cta-wrap {
+  .nav-consult-desktop {
     display: none;
   }
 }
 
 @media (max-width: 480px) {
+  .parent {
+    padding-top: 70px !important;
+  }
   .floating-navbar {
     padding: 6px 10px;
     width: 96%;
@@ -528,50 +521,6 @@ onUnmounted(() => {
     padding: 2px 6px;
     font-size: 9px;
   }
-  .theme-toggle-btn-circle {
-    width: 26px;
-    height: 26px;
-  }
-  .theme-icon {
-    font-size: 0.9rem;
-  }
-}
-
-/* Elegant theme toggle */
-.theme-toggle-btn-circle {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 1px solid rgba(229, 224, 216, 0.8);
-  background: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  padding: 0;
-  outline: none;
-}
-
-.theme-toggle-btn-circle:hover {
-  transform: scale(1.1) rotate(15deg);
-  border-color: var(--color-primary);
-  background: rgba(241, 235, 227, 0.4);
-}
-
-.theme-icon {
-  font-size: 1.1rem;
-  line-height: 1;
-}
-
-:global(.dark-mode) .theme-toggle-btn-circle {
-  border-color: rgba(255, 255, 255, 0.15);
-  background: rgba(45, 45, 45, 0.4);
-}
-
-:global(.dark-mode) .theme-toggle-btn-circle:hover {
-  border-color: var(--color-primary);
-  background: rgba(45, 45, 45, 0.8);
 }
 
 /* Styling matches parent grids in style.css */

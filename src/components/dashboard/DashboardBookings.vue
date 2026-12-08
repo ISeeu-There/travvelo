@@ -1,118 +1,224 @@
 <script setup lang="ts">
-import { store, updateBookingStatus, deleteBooking, addTransaction } from '../../store';
+import { ref, computed } from 'vue';
+import { store, updateBookingStatus, deleteBooking, type Booking } from '../../store';
 
-const handleApprove = (booking: any) => {
-  updateBookingStatus(booking.id, 'approved');
-  let amt = 165000;
-  const pkg = store.packages.find(p => p.id === booking.packageId);
-  if (pkg) {
-    const raw = pkg.priceVal.replace(/[^0-9]/g, '');
-    if (raw) amt = Number(raw);
-  }
-  const total = amt * booking.pilgrimsCount;
+const searchQuery = ref('');
+const statusFilter = ref<'all' | Booking['status']>('all');
 
-  const alreadyLogged = store.moneyTransactions.some(t => t.dealReference === booking.clientPhone);
-  if (!alreadyLogged) {
-    addTransaction({
-      description: `Approved Booking - ${booking.clientName}`,
-      descriptionAr: `حجز معتمد - ${booking.clientName}`,
-      type: 'revenue',
-      amount: total,
-      date: new Date().toISOString().split('T')[0],
-      category: 'Umrah Package',
-      dealReference: booking.clientPhone
+const filteredUsers = computed(() => {
+  return store.bookings.filter((b) => {
+    const matchesStatus = statusFilter.value === 'all' || b.status === statusFilter.value;
+    const q = searchQuery.value.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      b.clientName.toLowerCase().includes(q) ||
+      b.clientPhone.toLowerCase().includes(q) ||
+      b.packageName.toLowerCase().includes(q) ||
+      b.id.toLowerCase().includes(q);
+    return matchesStatus && matchesQuery;
+  });
+});
+
+const formatDate = (iso: string) => {
+  if (!iso) return '—';
+  try {
+    return new Date(iso).toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
     });
+  } catch {
+    return iso;
   }
 };
 </script>
 
 <template>
   <div class="bk-page animate-fade-in">
-    <div>
-      <h2 class="bk-section-title">Pilgrim Queue</h2>
-      <p class="bk-section-subtitle">Verify and approve reservations. Approved reservations automatically log package revenue.</p>
+    <div class="pk-header">
+      <div>
+        <h2 class="bk-section-title">Users &amp; Reservations</h2>
+        <p class="bk-section-subtitle">
+          Review hikers who applied through Nos Programmes, call them directly, and confirm their reservation.
+        </p>
+      </div>
     </div>
 
+    <!-- Search & Status Filter Bar -->
+    <div class="dash-toolbar">
+      <div class="dash-filter-pills">
+        <button
+          v-for="f in ['all', 'pending', 'approved', 'completed', 'cancelled'] as const"
+          :key="f"
+          type="button"
+          @click="statusFilter = f"
+          class="dash-filter-pill"
+          :class="{ active: statusFilter === f }"
+        >
+          {{ f === 'all' ? `All (${store.bookings.length})` : f }}
+        </button>
+      </div>
+
+      <input
+        v-model="searchQuery"
+        type="text"
+        placeholder="Search by name, phone, or program..."
+        class="premium-input users-search-input"
+      />
+    </div>
+
+    <!-- Applicants List -->
     <div class="bk-list">
       <div
-        v-for="booking in store.bookings"
-        :key="booking.id"
+        v-for="user in filteredUsers"
+        :key="user.id"
         class="bk-card"
       >
         <div class="bk-card-body">
           <div class="bk-card-meta">
-            <span class="bk-id-tag">#{{ booking.id }}</span>
-
-            <!-- Status Badge -->
-            <span class="bk-status-badge"
+            <span class="bk-id-tag">#{{ user.id }}</span>
+            <span
+              class="bk-status-badge"
               :class="{
-                'bk-status--pending': booking.status === 'pending',
-                'bk-status--approved': booking.status === 'approved',
-                'bk-status--completed': booking.status === 'completed',
-                'bk-status--cancelled': booking.status === 'cancelled'
+                'bk-status--pending': user.status === 'pending',
+                'bk-status--approved': user.status === 'approved',
+                'bk-status--completed': user.status === 'completed',
+                'bk-status--cancelled': user.status === 'cancelled'
               }"
             >
-              {{ booking.status }}
+              {{ user.status === 'approved' ? 'confirmed' : user.status }}
             </span>
+            <span class="user-applied-date">{{ formatDate(user.createdAt) }}</span>
           </div>
 
           <div class="bk-client-row">
             <div class="bk-avatar">
-              {{ booking.clientName.charAt(0) }}
+              {{ user.clientName.charAt(0).toUpperCase() }}
             </div>
             <div>
-              <h3 class="bk-client-name">{{ booking.clientName }}</h3>
-              <p class="bk-client-phone">📞 {{ booking.clientPhone }}</p>
+              <h3 class="bk-client-name">{{ user.clientName }}</h3>
+              <a :href="`tel:${user.clientPhone}`" class="bk-client-phone user-phone-link" dir="ltr">
+                📞 {{ user.clientPhone }}
+              </a>
             </div>
           </div>
 
+          <!-- Applicant Profile & Program Info -->
           <div class="bk-details-grid">
-            <p class="bk-detail-item"><strong>Package:</strong> <span class="bk-detail-value">{{ booking.packageName }}</span></p>
-            <p class="bk-detail-item"><strong>Room Setup:</strong> <span class="bk-detail-value bk-capitalize">{{ booking.roomPreference }} Setup</span></p>
-            <p class="bk-detail-item"><strong>Pax Count:</strong> <span class="bk-detail-value">{{ booking.pilgrimsCount }} Pax</span></p>
-            <p class="bk-detail-item"><strong>Departure:</strong> <span class="bk-detail-value bk-mono">{{ booking.departureDate }}</span></p>
+            <p class="bk-detail-item">
+              <strong>Program:</strong>
+              <span class="bk-detail-value">{{ user.packageName }}</span>
+            </p>
+            <p class="bk-detail-item">
+              <strong>Age:</strong>
+              <span class="bk-detail-value">{{ user.age ? `${user.age} yrs` : '—' }}</span>
+            </p>
+            <p class="bk-detail-item">
+              <strong>Gender:</strong>
+              <span class="bk-detail-value bk-capitalize">{{ user.gender || '—' }}</span>
+            </p>
+            <p class="bk-detail-item">
+              <strong>Situation:</strong>
+              <span class="bk-detail-value bk-capitalize">{{ user.maritalStatus || 'single' }}</span>
+            </p>
           </div>
 
-          <p v-if="booking.notes" class="bk-notes">
-            📌 <strong>Agent Remarks:</strong> {{ booking.notes }}
+          <p v-if="user.notes" class="bk-notes">
+            📌 <strong>Note:</strong> {{ user.notes }}
           </p>
         </div>
 
-        <!-- Operations action buttons -->
+        <!-- Team Contact & Confirmation Actions -->
         <div class="bk-actions">
+          <a
+            :href="`tel:${user.clientPhone}`"
+            class="user-call-pill"
+          >
+            📞 Call Hiker
+          </a>
           <button
-            v-if="booking.status !== 'approved'"
-            @click="handleApprove(booking)"
+            v-if="user.status !== 'approved'"
+            type="button"
+            @click="updateBookingStatus(user.id, 'approved')"
             class="bk-btn-approve"
           >
-            ✓ Approve Deal
+            ✓ Confirm
           </button>
           <button
-            v-if="booking.status !== 'completed'"
-            @click="updateBookingStatus(booking.id, 'completed')"
+            v-if="user.status !== 'completed'"
+            type="button"
+            @click="updateBookingStatus(user.id, 'completed')"
             class="bk-btn-complete"
           >
-            Mark Complete
+            Completed
           </button>
           <div class="bk-actions-sub">
             <button
-              v-if="booking.status !== 'cancelled'"
-              @click="updateBookingStatus(booking.id, 'cancelled')"
+              v-if="user.status !== 'cancelled'"
+              type="button"
+              @click="updateBookingStatus(user.id, 'cancelled')"
               class="bk-btn-cancel"
             >
               Cancel
             </button>
-            <button @click="deleteBooking(booking.id)" class="bk-btn-delete">
+            <button
+              type="button"
+              @click="deleteBooking(user.id)"
+              class="bk-btn-delete"
+            >
               Delete
             </button>
           </div>
         </div>
       </div>
     </div>
-    <p v-if="store.bookings.length === 0" class="bk-empty">No applicant booking requests in queue.</p>
+
+    <p v-if="filteredUsers.length === 0" class="bk-empty">
+      No user applications match the current filter.
+    </p>
   </div>
 </template>
 
 <style scoped>
 @import './DashboardShared.css';
+
+.users-search-input {
+  font-size: 0.75rem;
+  width: 100%;
+  max-width: 300px;
+}
+
+.user-applied-date {
+  font-size: 10px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.user-phone-link {
+  display: inline-block;
+  text-decoration: none;
+}
+.user-phone-link:hover {
+  text-decoration: underline;
+}
+
+.user-call-pill {
+  border-radius: 9999px;
+  border: 1.5px solid #F5A623;
+  background: #FFF8ED;
+  color: #D48212;
+  font-family: var(--font-sans, sans-serif);
+  font-weight: 800;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.7rem 1.25rem;
+  text-align: center;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+.user-call-pill:hover {
+  background: #F5A623;
+  color: #1A1A1A;
+}
 </style>

@@ -1,114 +1,141 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { store, addUmrahPackage, deleteUmrahPackage } from '../../store';
+import {
+  store,
+  addProgram,
+  updateProgram,
+  deleteProgram,
+  getProgramReservationCount,
+  type ProgramDifficulty,
+  type RandonneeProgram
+} from '../../store';
 import ImageUpload from '../common/ImageUpload.vue';
 
-const showAddPkgForm = ref(false);
+const showProgramForm = ref(false);
+const editingProgramId = ref<number | null>(null);
 
-const newPkg = ref({
+const difficultyOptions: ProgramDifficulty[] = ['Easy', 'Moderate', 'Challenging', 'Expert'];
+
+const createEmptyProgram = () => ({
   name: '',
-  nameAr: '',
   nameFr: '',
+  nameAr: '',
+  location: '',
+  locationFr: '',
+  locationAr: '',
+  priceVal: '4,500 DZD',
+  difficulty: 'Moderate' as ProgramDifficulty,
+  duration: '1 Day',
+  durationFr: '1 Journée',
+  durationAr: 'يوم واحد',
+  elevation: '1,800 m',
+  distanceKm: '12 km',
   tagline: '',
-  taglineAr: '',
   taglineFr: '',
-  priceVal: '',
-  duration: '15 Days / 14 Nights',
-  durationAr: '15 يومًا / 14 ليلة',
-  durationFr: '15 Jours / 14 Nuits',
-  image: 'https://images.unsplash.com/photo-1542856391-010fb87dcfed?auto=format&fit=crop&w=600&q=80',
-  makkahHotel: '',
-  makkahHotelAr: '',
-  makkahHotelFr: '',
-  makkahDist: '',
-  makkahDistAr: '',
-  makkahDistFr: '',
-  madinahHotel: '',
-  madinahHotelAr: '',
-  madinahHotelFr: '',
-  madinahDist: '',
-  madinahDistAr: '',
-  madinahDistFr: '',
-  flight: 'Air Algérie (Direct Flight Algiers - Jeddah)',
-  flightAr: 'الخطوط الجوية الجزائرية (رحلة مباشرة: الجزائر - جدة)',
-  flightFr: 'Air Algérie (Vol Direct Alger - Djeddah)'
+  taglineAr: '',
+  image: '',
+  showInTopDestinations: false,
+  showInPrograms: true
 });
 
-const submitPkg = () => {
-  if (!newPkg.value.name || !newPkg.value.priceVal) return;
-  addUmrahPackage({
-    name: newPkg.value.name,
-    nameAr: newPkg.value.nameAr || newPkg.value.name,
-    nameFr: newPkg.value.nameFr || newPkg.value.name,
-    tagline: newPkg.value.tagline || 'Experience a premium peaceful pilgrimage',
-    taglineAr: newPkg.value.taglineAr || 'عمرة ميسرة مع خدمات راقية ومميزة',
-    taglineFr: newPkg.value.taglineFr || 'Voyage spirituel de haute qualité',
-    price: `${newPkg.value.priceVal} DZD`,
-    priceVal: `${newPkg.value.priceVal} DZD`,
-    duration: newPkg.value.duration,
-    durationAr: newPkg.value.durationAr,
-    durationFr: newPkg.value.durationFr,
-    rating: '5.0',
-    reviews: '1',
-    image: newPkg.value.image,
-    makkahHotel: newPkg.value.makkahHotel,
-    makkahHotelAr: newPkg.value.makkahHotelAr || newPkg.value.makkahHotel,
-    makkahHotelFr: newPkg.value.makkahHotelFr || newPkg.value.makkahHotel,
-    makkahDist: newPkg.value.makkahDist,
-    makkahDistAr: newPkg.value.makkahDistAr || newPkg.value.makkahDist,
-    makkahDistFr: newPkg.value.makkahDistFr || newPkg.value.makkahDist,
-    madinahHotel: newPkg.value.madinahHotel,
-    madinahHotelAr: newPkg.value.madinahHotelAr || newPkg.value.madinahHotel,
-    madinahHotelFr: newPkg.value.madinahHotelFr || newPkg.value.madinahHotel,
-    madinahDist: newPkg.value.madinahDist,
-    madinahDistAr: newPkg.value.madinahDistAr || newPkg.value.madinahDist,
-    madinahDistFr: newPkg.value.madinahDistFr || newPkg.value.madinahDist,
-    flight: newPkg.value.flight,
-    flightAr: newPkg.value.flightAr || newPkg.value.flight,
-    flightFr: newPkg.value.flightFr || newPkg.value.flight,
-    itinerary: [
-      {
-        day: 'Day 1',
-        dayAr: 'اليوم 1',
-        dayFr: 'Jour 1',
-        title: 'Arrival & Welcome',
-        titleAr: 'الوصول والاستقبال',
-        titleFr: 'Arrivée & Installation',
-        desc: 'Meet delegates and transfer to premium accommodation.',
-        descAr: 'الوصول بمشيئة الله والاستقبال المريح بالباص السياحي المتميز.',
-        descFr: "Accueil à l'aéroport et transfert vers votre hôtel."
-      }
-    ]
-  });
-  newPkg.value = {
-    name: '',
-    nameAr: '',
-    nameFr: '',
-    tagline: '',
-    taglineAr: '',
-    taglineFr: '',
-    priceVal: '',
-    duration: '15 Days / 14 Nights',
-    durationAr: '15 يومًا / 14 ليلة',
-    durationFr: '15 Jours / 14 Nuits',
-    image: 'https://images.unsplash.com/photo-1542856391-010fb87dcfed?auto=format&fit=crop&w=600&q=80',
-    makkahHotel: '',
-    makkahHotelAr: '',
-    makkahHotelFr: '',
-    makkahDist: '',
-    makkahDistAr: '',
-    makkahDistFr: '',
-    madinahHotel: '',
-    madinahHotelAr: '',
-    madinahHotelFr: '',
-    madinahDist: '',
-    madinahDistAr: '',
-    madinahDistFr: '',
-    flight: 'Air Algérie (Direct Flight Algiers - Jeddah)',
-    flightAr: 'الخطوط الجوية الجزائرية (رحلة مباشرة: الجزائر - جدة)',
-    flightFr: 'Air Algérie (Vol Direct Alger - Djeddah)'
+const form = ref(createEmptyProgram());
+
+const openAddForm = () => {
+  if (showProgramForm.value && editingProgramId.value === null) {
+    showProgramForm.value = false;
+    return;
+  }
+  editingProgramId.value = null;
+  form.value = createEmptyProgram();
+  showProgramForm.value = true;
+};
+
+const openEditForm = (prog: RandonneeProgram) => {
+  editingProgramId.value = prog.id;
+  form.value = {
+    name: prog.name,
+    nameFr: prog.nameFr || prog.name,
+    nameAr: prog.nameAr || '',
+    location: prog.location || '',
+    locationFr: prog.locationFr || prog.location || '',
+    locationAr: prog.locationAr || '',
+    priceVal: prog.priceVal || prog.price,
+    difficulty: prog.difficulty || 'Moderate',
+    duration: prog.duration || '1 Day',
+    durationFr: prog.durationFr || prog.duration || '1 Journée',
+    durationAr: prog.durationAr || 'يوم واحد',
+    elevation: prog.elevation || '1,800 m',
+    distanceKm: prog.distanceKm || '12 km',
+    tagline: prog.tagline || '',
+    taglineFr: prog.taglineFr || prog.tagline || '',
+    taglineAr: prog.taglineAr || '',
+    image: prog.image || '',
+    showInTopDestinations: Boolean(prog.showInTopDestinations),
+    showInPrograms: Boolean(prog.showInPrograms)
   };
-  showAddPkgForm.value = false;
+  showProgramForm.value = true;
+};
+
+const closeForm = () => {
+  showProgramForm.value = false;
+  editingProgramId.value = null;
+  form.value = createEmptyProgram();
+};
+
+const submitProgram = async () => {
+  if (!form.value.name.trim() || !form.value.priceVal.trim()) return;
+
+  const formattedPrice = form.value.priceVal.trim().toUpperCase().includes('DZD')
+    ? form.value.priceVal.trim()
+    : `${form.value.priceVal.trim()} DZD`;
+
+  const payload = {
+    name: form.value.name.trim(),
+    nameFr: form.value.nameFr.trim() || form.value.name.trim(),
+    nameAr: form.value.nameAr.trim() || form.value.name.trim(),
+    location: form.value.location.trim() || 'Atlas Mountains',
+    locationFr: form.value.locationFr.trim() || form.value.location.trim() || 'Montagnes de l\'Atlas',
+    locationAr: form.value.locationAr.trim() || form.value.location.trim() || 'جبال الأطلس',
+    price: formattedPrice,
+    priceVal: formattedPrice,
+    difficulty: form.value.difficulty,
+    duration: form.value.duration.trim() || '1 Day',
+    durationFr: form.value.durationFr.trim() || form.value.duration.trim(),
+    durationAr: form.value.durationAr.trim() || form.value.duration.trim(),
+    elevation: form.value.elevation.trim() || '1,800 m',
+    distanceKm: form.value.distanceKm.trim() || '12 km',
+    tagline: form.value.tagline.trim() || 'Guided alpine hike with certified mountain leaders.',
+    taglineFr: form.value.taglineFr.trim() || form.value.tagline.trim() || 'Randonnée guidée en montagne avec encadrement certifié.',
+    taglineAr: form.value.taglineAr.trim() || form.value.tagline.trim() || 'رحلة مشي جبلي مؤطرة برفقة مرشدين محترفين.',
+    image: form.value.image || 'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=900&q=80',
+    showInTopDestinations: form.value.showInTopDestinations,
+    showInPrograms: form.value.showInPrograms,
+    rating: '4.9',
+    reviews: '12',
+    itinerary: editingProgramId.value
+      ? (store.packages.find(p => p.id === editingProgramId.value)?.itinerary || [])
+      : [
+          {
+            day: '07:00',
+            dayFr: '07:00',
+            dayAr: '07:00',
+            title: 'Trailhead Briefing & Departure',
+            titleFr: 'Briefing & Départ du Sentier',
+            titleAr: 'التجمع والانطلاق',
+            desc: 'Gear check, group warm-up, and safety orientation with our mountain leader.',
+            descFr: 'Vérification de l\'équipement, échauffement et consignes de sécurité.',
+            descAr: 'فحص المعدات، الإحماء الجماعي، وتوجيهات السلامة الجبلية.'
+          }
+        ]
+  };
+
+  if (editingProgramId.value !== null) {
+    await updateProgram(editingProgramId.value, payload);
+  } else {
+    await addProgram(payload);
+  }
+
+  closeForm();
 };
 </script>
 
@@ -116,130 +143,287 @@ const submitPkg = () => {
   <div class="pk-page animate-fade-in">
     <div class="pk-header">
       <div>
-        <h2 class="pk-title">Active Umrah Programs</h2>
-        <p class="pk-subtitle">Deploy or remove active luxury and comfort spiritual travel offers.</p>
+        <h2 class="pk-title">Hiking Programs &amp; Memories</h2>
+        <p class="pk-subtitle">
+          Upload trail photos, set prices and difficulty, track how many hikers reserved, and choose where each program appears.
+        </p>
       </div>
-      <button @click="showAddPkgForm = !showAddPkgForm" class="pk-btn-primary">
-        <span>{{ showAddPkgForm ? '✕ Close Form' : '🕋 Deploy New Program' }}</span>
+      <button type="button" @click="openAddForm" class="pk-btn-primary">
+        <span>{{ showProgramForm && editingProgramId === null ? '✕ Close Form' : '+ Add Program' }}</span>
       </button>
     </div>
 
-    <!-- Add Program form -->
-    <div v-if="showAddPkgForm" class="pk-form animate-slide-up">
-      <h3 class="pk-form-title">Formulate Spiritual Travel Program</h3>
+    <!-- Add / Edit Program Form -->
+    <div v-if="showProgramForm" class="pk-form animate-slide-up">
+      <h3 class="pk-form-title">
+        {{ editingProgramId !== null ? `Edit Program: ${form.name}` : 'Configure New Hiking Program' }}
+      </h3>
+
       <div class="pk-form-grid">
         <div>
-          <label class="pk-label">Program Name (EN)</label>
-          <input v-model="newPkg.name" placeholder="e.g. Deluxe Golden Umrah" class="premium-input pk-input" />
+          <label class="pk-label">Program Name (EN) *</label>
+          <input v-model="form.name" placeholder="e.g. Djurdjura Ridge & Tikjda" class="premium-input pk-input" />
+        </div>
+        <div>
+          <label class="pk-label">Program Name (FR)</label>
+          <input v-model="form.nameFr" placeholder="ex. Crêtes du Djurdjura & Tikjda" class="premium-input pk-input" />
         </div>
         <div>
           <label class="pk-label">Program Name (AR)</label>
-          <input v-model="newPkg.nameAr" placeholder="مثال: باقة العمرة الذهبية الفاخرة" class="premium-input pk-input pk-rtl" dir="rtl" />
+          <input v-model="form.nameAr" placeholder="مثال: قمة جرجرة وتيكجدة" class="premium-input pk-input pk-rtl" dir="rtl" />
         </div>
+
         <div>
-          <label class="pk-label">Program Price (DZD value only)</label>
-          <input v-model="newPkg.priceVal" placeholder="e.g. 240,000" class="premium-input pk-input" />
+          <label class="pk-label">Price (DZD) *</label>
+          <input v-model="form.priceVal" placeholder="e.g. 4,800 DZD" class="premium-input pk-input" />
         </div>
+
         <div>
-          <label class="pk-label">Duration (English / Arabic / French)</label>
+          <label class="pk-label">Difficulty Level *</label>
+          <select v-model="form.difficulty" class="premium-input pk-input pk-select">
+            <option v-for="diff in difficultyOptions" :key="diff" :value="diff">
+              {{ diff }}
+            </option>
+          </select>
+        </div>
+
+        <div>
+          <label class="pk-label">Location (EN / FR / AR)</label>
           <div class="pk-duration-grid">
-            <input v-model="newPkg.duration" placeholder="15 Days / 14 Nights" class="premium-input pk-input-sm" />
-            <input v-model="newPkg.durationAr" placeholder="15 يومًا / 14 ليلة" class="premium-input pk-input-sm pk-rtl" dir="rtl" />
-            <input v-model="newPkg.durationFr" placeholder="15 Jours / 14 Nuits" class="premium-input pk-input-sm" />
+            <input v-model="form.location" placeholder="Djurdjura, Kabylie" class="premium-input pk-input-sm" />
+            <input v-model="form.locationFr" placeholder="Djurdjura, Kabylie" class="premium-input pk-input-sm" />
+            <input v-model="form.locationAr" placeholder="جرجرة، القبائل" class="premium-input pk-input-sm pk-rtl" dir="rtl" />
           </div>
         </div>
+
         <div>
-          <label class="pk-label">Makkah Hotel &amp; Stars (e.g. Anjum Makkah (★★★★))</label>
-          <input v-model="newPkg.makkahHotel" class="premium-input pk-input" />
+          <label class="pk-label">Elevation &amp; Distance</label>
+          <div class="fi-form-subgrid">
+            <input v-model="form.elevation" placeholder="2,308 m" class="premium-input pk-input" />
+            <input v-model="form.distanceKm" placeholder="14 km" class="premium-input pk-input" />
+          </div>
+        </div>
+
+        <div>
+          <label class="pk-label">Duration (EN / FR / AR)</label>
+          <div class="pk-duration-grid">
+            <input v-model="form.duration" placeholder="1 Day" class="premium-input pk-input-sm" />
+            <input v-model="form.durationFr" placeholder="1 Journée" class="premium-input pk-input-sm" />
+            <input v-model="form.durationAr" placeholder="يوم واحد" class="premium-input pk-input-sm pk-rtl" dir="rtl" />
+          </div>
+        </div>
+
+        <div class="pk-span-2">
+          <label class="pk-label">Trail Story / Memory Description (EN)</label>
+          <textarea v-model="form.tagline" placeholder="Describe the hike & summit memories..." class="premium-input tm-textarea"></textarea>
         </div>
         <div>
-          <label class="pk-label">Makkah Distance from Haram (e.g. 350m, shuttle details)</label>
-          <input v-model="newPkg.makkahDist" class="premium-input pk-input" />
+          <label class="pk-label">Description (FR)</label>
+          <textarea v-model="form.taglineFr" placeholder="Description en français..." class="premium-input tm-textarea"></textarea>
         </div>
         <div>
-          <label class="pk-label">Madinah Hotel &amp; Stars (e.g. Saja Al Madinah (★★★★))</label>
-          <input v-model="newPkg.madinahHotel" class="premium-input pk-input" />
+          <label class="pk-label">Description (AR)</label>
+          <textarea v-model="form.taglineAr" placeholder="وصف المسار بالعربية..." class="premium-input tm-textarea pk-rtl" dir="rtl"></textarea>
         </div>
-        <div>
-          <label class="pk-label">Madinah Distance from Masjid an-Nabawi</label>
-          <input v-model="newPkg.madinahDist" class="premium-input pk-input" />
+
+        <!-- Website Display Section Toggles -->
+        <div class="pk-span-2">
+          <label class="pk-label">Website Display Sections</label>
+          <div class="dash-toggle-row">
+            <label class="dash-toggle-card" :class="{ 'is-on': form.showInPrograms }">
+              <div>
+                <strong class="toggle-title">🥾 Display in Nos Programmes</strong>
+                <span class="toggle-desc">Allows hikers to click and submit the reservation popup</span>
+              </div>
+              <input type="checkbox" v-model="form.showInPrograms" class="toggle-checkbox" />
+            </label>
+
+            <label class="dash-toggle-card" :class="{ 'is-on': form.showInTopDestinations }">
+              <div>
+                <strong class="toggle-title">📸 Display in Top Destinations (Memories)</strong>
+                <span class="toggle-desc">Showcases trail photo &amp; story as a community memory</span>
+              </div>
+              <input type="checkbox" v-model="form.showInTopDestinations" class="toggle-checkbox" />
+            </label>
+          </div>
         </div>
+
         <div class="pk-span-2">
           <ImageUpload
-            v-model="newPkg.image"
-            label="Program Cover Illustration"
+            v-model="form.image"
+            label="Program / Memory Image"
             shape="rectangle"
             folder="packages"
-            placeholder="Drop package photo here or click to browse"
+            placeholder="Drop trail photo here or click to browse"
           />
         </div>
       </div>
+
       <div class="pk-form-actions">
-        <button @click="showAddPkgForm = false" class="pk-btn-cancel">Cancel</button>
-        <button @click="submitPkg" class="pk-btn-submit">Deploy Program</button>
+        <button type="button" @click="closeForm" class="pk-btn-cancel">Cancel</button>
+        <button type="button" @click="submitProgram" class="pk-btn-submit">
+          {{ editingProgramId !== null ? 'Save Changes' : 'Create Program' }}
+        </button>
       </div>
     </div>
 
-    <!-- Programs list -->
+    <!-- Programs Grid -->
     <div class="pk-list">
       <div v-for="pkg in store.packages" :key="pkg.id" class="pk-card group">
-        <!-- Top Image + Gradient bottom overlay -->
         <div class="pk-card-image">
           <img :src="pkg.image" :alt="pkg.name" class="pk-img group-hover:scale-105" />
           <div class="pk-img-overlay">
-            <span class="pk-duration-badge">{{ pkg.duration }}</span>
+            <div class="prog-overlay-pills">
+              <span class="pk-duration-badge">{{ pkg.difficulty }}</span>
+              <span class="prog-reserved-badge">
+                🥾 {{ getProgramReservationCount(pkg.id) }} Reserved
+              </span>
+            </div>
             <h3 class="pk-card-name">{{ pkg.name }}</h3>
-            <p class="pk-card-name-ar" dir="rtl">{{ pkg.nameAr }}</p>
+            <p class="pk-card-name-ar">📍 {{ pkg.location }} · {{ pkg.duration }}</p>
           </div>
-          <!-- Trash button absolute -->
-          <button @click="deleteUmrahPackage(pkg.id)" class="pk-delete-btn">✕</button>
+
+          <div class="dash-card-top-actions">
+            <button type="button" @click="openEditForm(pkg)" class="dash-icon-pill">
+              ✏️ Edit
+            </button>
+            <button type="button" @click="deleteProgram(pkg.id)" class="dash-icon-pill dash-icon-pill--danger" title="Delete program">
+              ✕
+            </button>
+          </div>
         </div>
 
-        <!-- Info panel -->
         <div class="pk-info-panel">
           <div class="pk-details">
             <div class="pk-detail-row">
-              <span class="pk-detail-icon">🕋</span>
+              <span class="pk-detail-icon">⛰️</span>
               <div>
-                <strong class="pk-detail-label">Makkah Accommodation</strong>
-                <span class="pk-detail-sub">{{ pkg.makkahHotel }}</span>
-                <span class="pk-detail-meta">📍 {{ pkg.makkahDist }}</span>
+                <strong class="pk-detail-label">Trail Stats</strong>
+                <span class="pk-detail-sub">Elevation: {{ pkg.elevation }} · Distance: {{ pkg.distanceKm }}</span>
               </div>
             </div>
+
             <div class="pk-divider"></div>
+
             <div class="pk-detail-row">
-              <span class="pk-detail-icon">🕌</span>
-              <div>
-                <strong class="pk-detail-label">Madinah Accommodation</strong>
-                <span class="pk-detail-sub">{{ pkg.madinahHotel }}</span>
-                <span class="pk-detail-meta">📍 {{ pkg.madinahDist }}</span>
-              </div>
-            </div>
-            <div class="pk-divider"></div>
-            <div class="pk-detail-row">
-              <span class="pk-detail-icon">✈️</span>
-              <div>
-                <strong class="pk-detail-label">Flight Support</strong>
-                <span class="pk-detail-sub">{{ pkg.flight }}</span>
+              <span class="pk-detail-icon">🌐</span>
+              <div class="prog-placement-wrap">
+                <strong class="pk-detail-label">Visible On Website</strong>
+                <div class="prog-placement-pills">
+                  <span
+                    class="placement-chip"
+                    :class="pkg.showInPrograms ? 'placement-chip--active' : 'placement-chip--off'"
+                  >
+                    {{ pkg.showInPrograms ? '✓ Nos Programmes' : 'Hidden in Programs' }}
+                  </span>
+                  <span
+                    class="placement-chip"
+                    :class="pkg.showInTopDestinations ? 'placement-chip--memory' : 'placement-chip--off'"
+                  >
+                    {{ pkg.showInTopDestinations ? '📸 Top Destinations (Memory)' : 'Not in Memories' }}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Price + badge -->
           <div class="pk-price-row">
             <div>
-              <span class="pk-price-label">Premium Rate</span>
+              <span class="pk-price-label">Price Per Hiker</span>
               <strong class="pk-price-value">{{ pkg.priceVal }}</strong>
             </div>
-            <span class="pk-vip-badge">VIP Approved</span>
+            <span class="pk-vip-badge">
+              {{ getProgramReservationCount(pkg.id) }} Applied
+            </span>
           </div>
         </div>
       </div>
     </div>
-    <p v-if="store.packages.length === 0" class="pk-empty">No spiritual packages listed.</p>
+
+    <p v-if="store.packages.length === 0" class="pk-empty">
+      No hiking programs configured yet.
+    </p>
   </div>
 </template>
 
 <style scoped>
 @import './DashboardShared.css';
+
+.prog-overlay-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.prog-overlay-pills .pk-duration-badge {
+  margin-bottom: 0;
+}
+
+.prog-reserved-badge {
+  padding: 4px 12px;
+  background: rgba(16, 185, 129, 0.9);
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-radius: 9999px;
+}
+
+.prog-placement-wrap {
+  width: 100%;
+}
+
+.prog-placement-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.placement-chip {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 9999px;
+}
+
+.placement-chip--active {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+
+.placement-chip--memory {
+  background: rgba(245, 166, 35, 0.16);
+  color: #D48212;
+}
+
+.placement-chip--off {
+  background: #f1f5f9;
+  color: #94a3b8;
+}
+
+.toggle-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  color: #1A1A1A;
+}
+
+.toggle-desc {
+  display: block;
+  font-size: 10px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.toggle-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: #F5A623;
+  cursor: pointer;
+  flex-shrink: 0;
+}
 </style>

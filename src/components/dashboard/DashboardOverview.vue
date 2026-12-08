@@ -1,159 +1,382 @@
 <script setup lang="ts">
-import { store } from '../../store';
+import { computed } from 'vue';
+import { store, getProgramReservationCount } from '../../store';
 
-defineProps<{
-  totalRevenue: number;
-  totalExpenses: number;
-  netProfit: number;
-  totalBookingsCount: number;
-  pendingBookingsCount: number;
-  approvedBookingsCount: number;
-  sparklinePath: string;
-  formatCurrency: (v: number) => string;
+const emit = defineEmits<{
+  (e: 'navigate', tab: 'overview' | 'users' | 'team' | 'programs' | 'sponsors'): void;
 }>();
+
+const totalApplicants = computed(() => store.bookings.length);
+const pendingApplicants = computed(() => store.bookings.filter(b => b.status === 'pending'));
+const confirmedApplicants = computed(() => store.bookings.filter(b => b.status === 'approved' || b.status === 'completed'));
+
+const activeProgramsCount = computed(() => store.packages.filter(p => p.showInPrograms).length);
+const memoryHighlightsCount = computed(() => store.packages.filter(p => p.showInTopDestinations).length);
+
+const programBreakdown = computed(() => {
+  const maxReserved = Math.max(
+    1,
+    ...store.packages.map(p => getProgramReservationCount(p.id))
+  );
+  return store.packages.map(p => {
+    const reserved = getProgramReservationCount(p.id);
+    return {
+      ...p,
+      reserved,
+      percent: Math.round((reserved / maxReserved) * 100)
+    };
+  });
+});
 </script>
 
 <template>
   <div class="ov-page animate-fade-in">
-
-    <!-- Statistics Bento Grid -->
+    <!-- Top Bento Highlight Cards -->
     <div class="ov-stat-grid">
-
-      <!-- Card 1: Gross Revenue -->
-      <div class="ov-stat-card ov-stat-card--revenue group">
-        <div class="ov-stat-accent ov-stat-accent--green"></div>
-        <div class="ov-stat-header">
-          <span class="ov-stat-label">Gross Revenue</span>
-          <span class="ov-badge ov-badge--green">Inflow</span>
-        </div>
-        <h3 class="ov-stat-value">{{ formatCurrency(totalRevenue) }}</h3>
-        <p class="ov-stat-note">
-          <span class="ov-pulse ov-pulse--green"></span>
-          Deposits secured &amp; validated
-        </p>
-      </div>
-
-      <!-- Card 2: Operating Expenses -->
-      <div class="ov-stat-card ov-stat-card--expenses group">
-        <div class="ov-stat-accent ov-stat-accent--rose"></div>
-        <div class="ov-stat-header">
-          <span class="ov-stat-label">Operating Expenses</span>
-          <span class="ov-badge ov-badge--rose">Outflow</span>
-        </div>
-        <h3 class="ov-stat-value">{{ formatCurrency(totalExpenses) }}</h3>
-        <p class="ov-stat-note">
-          <span class="ov-pulse ov-pulse--rose"></span>
-          Hotel &amp; Flight procurement cost
-        </p>
-      </div>
-
-      <!-- Card 3: Net Profit Margin -->
-      <div class="ov-stat-card ov-stat-card--profit group ov-span-profit">
+      <!-- Card 1: Pending Applicants -->
+      <div class="ov-stat-card group cursor-pointer" @click="emit('navigate', 'users')">
         <div class="ov-stat-accent ov-stat-accent--gold"></div>
         <div class="ov-stat-header">
-          <span class="ov-stat-label">Net Profit Yield</span>
-          <span class="ov-badge ov-badge--gold">Margin</span>
+          <span class="ov-stat-label">Awaiting Confirmation</span>
+          <span class="ov-badge ov-badge--gold">Call Queue</span>
         </div>
-        <h3 class="ov-stat-value">{{ formatCurrency(netProfit) }}</h3>
-        <!-- Dynamic Sparkline Visualization -->
-        <div class="ov-sparkline-wrap">
-          <svg viewBox="0 0 300 60" class="ov-sparkline-svg">
-            <path :d="sparklinePath" stroke="#F5A623" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
-          </svg>
-        </div>
+        <h3 class="ov-stat-value">{{ pendingApplicants.length }} Hikers</h3>
+        <p class="ov-stat-note">
+          <span class="ov-pulse ov-pulse--gold"></span>
+          Users waiting for team phone confirmation →
+        </p>
       </div>
 
+      <!-- Card 2: Confirmed Hikers -->
+      <div class="ov-stat-card group cursor-pointer" @click="emit('navigate', 'users')">
+        <div class="ov-stat-accent ov-stat-accent--green"></div>
+        <div class="ov-stat-header">
+          <span class="ov-stat-label">Confirmed Reservations</span>
+          <span class="ov-badge ov-badge--green">Ready</span>
+        </div>
+        <h3 class="ov-stat-value">{{ confirmedApplicants.length }} / {{ totalApplicants }}</h3>
+        <p class="ov-stat-note">
+          <span class="ov-pulse ov-pulse--green"></span>
+          Total confirmed &amp; completed applications
+        </p>
+      </div>
+
+      <!-- Card 3: Active Hiking Programs -->
+      <div class="ov-stat-card group cursor-pointer ov-span-profit" @click="emit('navigate', 'programs')">
+        <div class="ov-stat-accent ov-stat-accent--gold"></div>
+        <div class="ov-stat-header">
+          <span class="ov-stat-label">Trails &amp; Memories</span>
+          <span class="ov-badge ov-badge--gold">{{ store.packages.length }} Total</span>
+        </div>
+        <h3 class="ov-stat-value">{{ activeProgramsCount }} Live · {{ memoryHighlightsCount }} Memories</h3>
+        <p class="ov-stat-note">
+          Manage prices, difficulty &amp; website sections →
+        </p>
+      </div>
     </div>
 
-    <!-- Capital Ratio Allocation Graph -->
+    <!-- Program Demand Breakdown -->
     <div class="ov-ratio-card">
       <div class="ov-ratio-header">
-        <span>Capital Distribution Ratio</span>
-        <span class="ov-ratio-margin">{{ totalRevenue > 0 ? ((netProfit / totalRevenue) * 100).toFixed(1) : '100.0' }}% Net margin yield</span>
+        <span>Reservations Per Program</span>
+        <button type="button" @click="emit('navigate', 'programs')" class="ov-link-btn">
+          Configure Programs →
+        </button>
       </div>
-      <div class="ov-ratio-bar-track">
-        <div
-          :style="{ width: `${totalRevenue > 0 ? (totalExpenses / totalRevenue) * 100 : 0}%` }"
-          class="ov-ratio-bar-expense"
-          title="Expenses"
-        ></div>
-        <div
-          :style="{ width: `${totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 100}%` }"
-          class="ov-ratio-bar-profit"
-          title="Net Profit"
-        ></div>
-      </div>
-      <div class="ov-ratio-legend">
-        <div class="ov-ratio-legend-item">
-          <span class="ov-legend-dot ov-legend-dot--rose"></span>
-          <span>Expenses ({{ totalRevenue > 0 ? ((totalExpenses / totalRevenue) * 100).toFixed(0) : 0 }}%)</span>
+
+      <div v-if="programBreakdown.length > 0" class="ov-prog-list">
+        <div v-for="prog in programBreakdown" :key="prog.id" class="ov-prog-row">
+          <div class="ov-prog-info">
+            <img :src="prog.image" :alt="prog.name" class="ov-prog-thumb" />
+            <div>
+              <strong class="ov-prog-name">{{ prog.name }}</strong>
+              <div class="ov-prog-tags">
+                <span class="ov-mini-tag">{{ prog.difficulty }}</span>
+                <span class="ov-mini-tag ov-mini-tag--amber">{{ prog.priceVal }}</span>
+                <span v-if="prog.showInPrograms" class="ov-mini-tag ov-mini-tag--green">Nos Programmes</span>
+                <span v-if="prog.showInTopDestinations" class="ov-mini-tag ov-mini-tag--sky">Top Destination</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ov-prog-bar-col">
+            <div class="ov-prog-count-row">
+              <span class="ov-prog-count">{{ prog.reserved }} reserved</span>
+            </div>
+            <div class="ov-ratio-bar-track">
+              <div class="ov-prog-bar-fill" :style="{ width: `${prog.reserved > 0 ? Math.max(12, prog.percent) : 0}%` }"></div>
+            </div>
+          </div>
         </div>
-        <div class="ov-ratio-legend-item">
-          <span class="ov-legend-dot ov-legend-dot--green"></span>
-          <span>Net Yield Profit ({{ totalRevenue > 0 ? ((netProfit / totalRevenue) * 100).toFixed(0) : 100 }}%)</span>
+      </div>
+
+      <p v-else class="ov-empty-inline">No hiking programs created yet.</p>
+    </div>
+
+    <!-- Quick Snapshot Counters & Recent Users -->
+    <div class="ov-bottom-split">
+      <!-- Pending Users Preview -->
+      <div class="ov-registry-card">
+        <div class="ov-ratio-header">
+          <span>Recent Hikers To Contact</span>
+          <button type="button" @click="emit('navigate', 'users')" class="ov-link-btn">
+            Open Users ({{ totalApplicants }}) →
+          </button>
+        </div>
+
+        <div v-if="store.bookings.length > 0" class="ov-recent-users">
+          <div v-for="u in store.bookings.slice(0, 4)" :key="u.id" class="ov-recent-user-row">
+            <div class="ov-recent-user-left">
+              <div class="ov-mini-avatar">{{ u.clientName.charAt(0) }}</div>
+              <div>
+                <strong class="ov-recent-name">{{ u.clientName }}</strong>
+                <span class="ov-recent-sub">{{ u.packageName }} · {{ u.clientPhone }}</span>
+              </div>
+            </div>
+            <span
+              class="bk-status-badge"
+              :class="{
+                'bk-status--pending': u.status === 'pending',
+                'bk-status--approved': u.status === 'approved',
+                'bk-status--completed': u.status === 'completed',
+                'bk-status--cancelled': u.status === 'cancelled'
+              }"
+            >
+              {{ u.status }}
+            </span>
+          </div>
+        </div>
+        <p v-else class="ov-empty-inline">No hiker reservations yet.</p>
+      </div>
+
+      <!-- Team & Sponsors Snapshot -->
+      <div class="ov-registry-card">
+        <h4 class="ov-registry-title">Agency Directory</h4>
+        <div class="ov-dir-grid">
+          <div class="ov-registry-item cursor-pointer" @click="emit('navigate', 'team')">
+            <span class="ov-registry-label">Our Team Guides</span>
+            <strong class="ov-registry-value">{{ store.teamMembers.length }}</strong>
+            <span class="ov-dir-sub">Add, edit or remove guides</span>
+          </div>
+          <div class="ov-registry-item cursor-pointer" @click="emit('navigate', 'sponsors')">
+            <span class="ov-registry-label">Sponsors &amp; Alliances</span>
+            <strong class="ov-registry-value">{{ store.partners.length }}</strong>
+            <span class="ov-dir-sub">Configure official partners</span>
+          </div>
+          <div class="ov-registry-item cursor-pointer" @click="emit('navigate', 'programs')">
+            <span class="ov-registry-label">Programs Shown</span>
+            <strong class="ov-registry-value">{{ activeProgramsCount }}</strong>
+            <span class="ov-dir-sub">Listed in Nos Programmes</span>
+          </div>
+          <div class="ov-registry-item cursor-pointer" @click="emit('navigate', 'programs')">
+            <span class="ov-registry-label">Top Memories</span>
+            <strong class="ov-registry-value">{{ memoryHighlightsCount }}</strong>
+            <span class="ov-dir-sub">Shown in Top Destinations</span>
+          </div>
         </div>
       </div>
     </div>
-
-    <!-- General Pipeline Counters -->
-    <div class="ov-pipeline-grid">
-
-      <div class="ov-pipeline-card">
-        <div>
-          <span class="ov-pipeline-label">Total Bookings</span>
-          <strong class="ov-pipeline-value ov-pipeline-value--dark">{{ totalBookingsCount }}</strong>
-        </div>
-        <div class="ov-pipeline-icon ov-pipeline-icon--amber">📝</div>
-      </div>
-
-      <div class="ov-pipeline-card">
-        <div>
-          <span class="ov-pipeline-label">Pending Queue</span>
-          <strong class="ov-pipeline-value ov-pipeline-value--gold">{{ pendingBookingsCount }}</strong>
-        </div>
-        <div class="ov-pipeline-icon ov-pipeline-icon--amber">🕒</div>
-      </div>
-
-      <div class="ov-pipeline-card">
-        <div>
-          <span class="ov-pipeline-label">Approved Pipeline</span>
-          <strong class="ov-pipeline-value ov-pipeline-value--green">{{ approvedBookingsCount }}</strong>
-        </div>
-        <div class="ov-pipeline-icon ov-pipeline-icon--green">✓</div>
-      </div>
-
-    </div>
-
-    <!-- Central Core Entities Summary -->
-    <div class="ov-registry-card">
-      <h4 class="ov-registry-title">Core Registry Counters</h4>
-      <div class="ov-registry-grid">
-        <div class="ov-registry-item">
-          <span class="ov-registry-label">Packages</span>
-          <strong class="ov-registry-value">{{ store.packages.length }}</strong>
-        </div>
-        <div class="ov-registry-item">
-          <span class="ov-registry-label">Destinations</span>
-          <strong class="ov-registry-value">{{ store.destinations.length }}</strong>
-        </div>
-        <div class="ov-registry-item">
-          <span class="ov-registry-label">Guides Pool</span>
-          <strong class="ov-registry-value">{{ store.teamMembers.length }}</strong>
-        </div>
-        <div class="ov-registry-item">
-          <span class="ov-registry-label">Services</span>
-          <strong class="ov-registry-value">{{ store.services.length }}</strong>
-        </div>
-        <div class="ov-registry-item">
-          <span class="ov-registry-label">Partners</span>
-          <strong class="ov-registry-value">{{ store.partners.length }}</strong>
-        </div>
-      </div>
-    </div>
-
   </div>
 </template>
 
 <style scoped>
 @import './DashboardShared.css';
+
+.ov-pulse--gold { background: #F5A623; }
+
+.ov-link-btn {
+  background: transparent;
+  border: none;
+  color: #E8951A;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.ov-link-btn:hover {
+  text-decoration: underline;
+}
+
+.ov-prog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ov-prog-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: rgba(248, 246, 243, 0.65);
+  border: 1px solid rgba(229, 224, 216, 0.7);
+}
+@media (min-width: 768px) {
+  .ov-prog-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.ov-prog-info {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.ov-prog-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.ov-prog-name {
+  display: block;
+  font-family: var(--font-sans);
+  letter-spacing: -0.015em;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #1A1A1A;
+}
+
+.ov-prog-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.ov-mini-tag {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: #F1EBE3;
+  color: #475569;
+}
+.ov-mini-tag--amber { background: rgba(245, 166, 35, 0.14); color: #D48212; }
+.ov-mini-tag--green { background: rgba(16, 185, 129, 0.14); color: #059669; }
+.ov-mini-tag--sky { background: rgba(14, 165, 233, 0.14); color: #0284c7; }
+
+.ov-prog-bar-col {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+@media (min-width: 768px) {
+  .ov-prog-bar-col {
+    width: 220px;
+    flex-shrink: 0;
+  }
+}
+
+.ov-prog-count-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ov-prog-count {
+  font-size: 11px;
+  font-weight: 800;
+  color: #E8951A;
+}
+
+.ov-prog-bar-fill {
+  height: 100%;
+  background: linear-gradient(to right, #F5A623, #E8951A);
+  border-radius: 9999px;
+  transition: width 0.5s ease;
+}
+
+.ov-bottom-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+@media (min-width: 1024px) {
+  .ov-bottom-split {
+    grid-template-columns: 1.15fr 1fr;
+  }
+}
+
+.ov-recent-users {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ov-recent-user-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: rgba(248, 246, 243, 0.65);
+  border: 1px solid rgba(229, 224, 216, 0.7);
+}
+
+.ov-recent-user-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ov-mini-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #F5A623, #E8951A);
+  color: #1A1A1A;
+  font-weight: 900;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ov-recent-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1A1A1A;
+}
+
+.ov-recent-sub {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ov-dir-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+.ov-dir-sub {
+  display: block;
+  font-size: 10px;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+.ov-empty-inline {
+  font-size: 12px;
+  color: #94a3b8;
+  text-align: center;
+  padding: 1.5rem 0;
+}
 </style>

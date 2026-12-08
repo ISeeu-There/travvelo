@@ -1,83 +1,80 @@
 <script setup lang="ts">
 import { inject, computed } from 'vue';
 import { useI18n } from '../i18n';
+import { store, type RandonneeProgram } from '../store';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const openCard = inject<(type: string, data: any, event: MouseEvent) => void>('openCard');
 
-const destinations = [
-  {
-    id: 1,
-    name: 'Greece',
-    image: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=600&q=80',
-    location: 'Europe',
-    key: 'greece',
-    regionKey: 'europe'
-  },
-  {
-    id: 2,
-    name: 'Japan',
-    image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=600&q=80',
-    location: 'Asia',
-    key: 'japan',
-    regionKey: 'asia'
-  },
-  {
-    id: 3,
-    name: 'Dubai',
-    image: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=600&q=80',
-    location: 'Middle East',
-    key: 'dubai',
-    regionKey: 'middleEast'
-  },
-  {
-    id: 4,
-    name: 'Bali',
-    image: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=600&q=80',
-    location: 'Indonesia',
-    key: 'bali',
-    regionKey: 'indonesia'
-  }
-];
+const getPlaceLabel = (prog: RandonneeProgram): string => {
+  const raw = (
+    locale.value === 'ar'
+      ? (prog.locationAr || prog.location)
+      : locale.value === 'fr'
+      ? (prog.locationFr || prog.location)
+      : prog.location
+  ) || '';
 
-const translatedDestinations = computed(() => {
-  return destinations.map(dest => ({
-    ...dest,
-    name: t('destinations.countries.' + dest.key),
-    location: t('destinations.regions.' + dest.regionKey)
-  }));
+  const lower = raw.toLowerCase();
+  if (lower.includes('chréa') || lower.includes('chrea')) return 'Chréa';
+  if (raw.includes('الشريعة')) return 'الشريعة';
+  if (lower.includes('tassili')) return 'Tassili';
+  if (raw.includes('طاسيلي')) return 'طاسيلي';
+  if (lower.includes('kherrata')) return 'Kherrata';
+  if (raw.includes('خراطة')) return 'خراطة';
+  if (lower.includes('djurdjura')) return 'Djurdjura';
+  if (raw.includes('جرجرة')) return 'جرجرة';
+
+  const parts = raw.split(/[,،-]/).map((s) => s.trim()).filter(Boolean);
+  return parts[0] || raw || (locale.value === 'ar' ? (prog.nameAr || prog.name) : locale.value === 'fr' ? (prog.nameFr || prog.name) : prog.name);
+};
+
+// Populated directly from programs where admin selected "Top Destination (Memories)"
+const memoryDestinations = computed(() => {
+  return store.packages
+    .filter(p => p.showInTopDestinations)
+    .map((prog: RandonneeProgram) => ({
+      ...prog,
+      displayName: locale.value === 'ar' ? (prog.nameAr || prog.name) : locale.value === 'fr' ? (prog.nameFr || prog.name) : prog.name,
+      displayLocation: locale.value === 'ar' ? (prog.locationAr || prog.location) : locale.value === 'fr' ? (prog.locationFr || prog.location) : prog.location,
+      placeLabel: getPlaceLabel(prog)
+    }));
 });
 
-const handleCardClick = (dest: any, event: MouseEvent) => {
+const handleCardClick = (memory: any, event: MouseEvent) => {
   if (openCard) {
-    openCard('destination', dest, event);
+    openCard('destination', memory, event);
   }
 };
 </script>
 
 <template>
   <section class="top-destinations" id="destinations">
-    <div class="top-destinations__header flex items-center justify-between">
+    <div class="top-destinations__header flex items-center justify-between gap-2">
       <h2 class="top-destinations__title">{{ t('destinations.title') }}</h2>
+      <span class="memories-subtitle-pill">📸 {{ t('destinations.subtitle') }}</span>
     </div>
 
     <div class="view-container">
-      <div class="top-destinations__list flex-1">
-        <div 
-          v-for="(dest, idx) in translatedDestinations" 
-          :key="dest.id" 
+      <div v-if="memoryDestinations.length > 0" class="top-destinations__list flex-1">
+        <div
+          v-for="(dest, idx) in memoryDestinations"
+          :key="dest.id"
           :class="idx % 2 === 0 ? 'float-ambient-1' : 'float-ambient-2'"
-          class="dest-card cursor-pointer group" 
+          class="dest-card cursor-pointer group"
           @click="handleCardClick(dest, $event)"
         >
-          <img :src="dest.image" :alt="dest.name" class="dest-card__img transition-transform duration-700 group-hover:scale-110" />
-          <div class="dest-card__tag transition-all duration-300 group-hover:bg-amber-400 group-hover:text-dark">
+          <img :src="dest.image" :alt="dest.displayName" class="dest-card__img transition-transform duration-700 group-hover:scale-110" referrerpolicy="no-referrer" />
+          <div class="dest-card__tag transition-all duration-300 group-hover:bg-amber-400 group-hover:text-dark" :title="dest.displayLocation">
             <span class="dest-card__pin">📍</span>
-            <span class="dest-card__name font-semibold">{{ dest.name }} ({{ dest.location }})</span>
+            <span class="dest-card__name font-semibold">{{ dest.placeLabel }}</span>
           </div>
-          <!-- Absolute overlay badge -->
-          <span class="absolute top-4 right-4 text-[10px] bg-amber-400 text-dark font-bold px-2 py-0.5 rounded-full uppercase opacity-0 group-hover:opacity-100 transition-opacity duration-300">{{ t('nav.explore') }}</span>
+          <span class="absolute top-3 right-3 text-[9px] bg-amber-400 text-dark font-bold px-2.5 py-0.5 rounded-full uppercase opacity-0 group-hover:opacity-100 transition-opacity duration-300">{{ t('destinations.memoryTag') }}</span>
         </div>
+      </div>
+
+      <div v-else class="memories-empty">
+        {{ t('destinations.empty') }}
       </div>
     </div>
   </section>
@@ -94,11 +91,34 @@ const handleCardClick = (dest: any, event: MouseEvent) => {
   margin-bottom: 16px;
 }
 
+.memories-subtitle-pill {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: rgba(245, 166, 35, 0.12);
+  border: 1px solid rgba(245, 166, 35, 0.25);
+  color: var(--color-primary-dark);
+}
+
 .view-container {
   flex: 1;
   display: flex;
   flex-direction: column;
   position: relative;
   min-height: 0;
+}
+
+.memories-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: 16px;
 }
 </style>

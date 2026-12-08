@@ -1,81 +1,23 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from '../i18n';
+import { store, type Partner } from '../store';
 
 const { t, locale } = useI18n();
 
-const partnersRow1 = [
-  {
-    id: 'airalgeria',
-    initials: 'AA',
-    keyName: 'partners.airAlgeria.name',
-    keyType: 'partners.airAlgeria.type',
-    keyDesc: 'partners.airAlgeria.desc',
-    contractId: 'TRV-1025'
-  },
-  {
-    id: 'airfrance',
-    initials: 'AF',
-    keyName: 'partners.airFrance.name',
-    keyType: 'partners.airFrance.type',
-    keyDesc: 'partners.airFrance.desc',
-    contractId: 'TRV-1026'
-  },
-  {
-    id: 'iris',
-    initials: 'IR',
-    keyName: 'partners.iris.name',
-    keyType: 'partners.iris.type',
-    keyDesc: 'partners.iris.desc',
-    contractId: 'TRV-1027'
-  },
-  {
-    id: 'condor',
-    initials: 'CO',
-    keyName: 'partners.condor.name',
-    keyType: 'partners.condor.type',
-    keyDesc: 'partners.condor.desc',
-    contractId: 'TRV-1028'
-  }
-];
+const activePartners = computed(() => {
+  return store.partners.map((p: Partner) => ({
+    ...p,
+    displayName: locale.value === 'ar' ? (p.nameAr || p.name) : locale.value === 'fr' ? (p.nameFr || p.name) : p.name,
+    displayType: locale.value === 'ar' ? (p.typeAr || p.type) : locale.value === 'fr' ? (p.typeFr || p.type) : p.type,
+    displayDesc: locale.value === 'ar' ? (p.descAr || p.desc) : locale.value === 'fr' ? (p.descFr || p.desc) : p.desc
+  }));
+});
 
-const partnersRow2 = [
-  {
-    id: 'sheraton',
-    initials: 'SH',
-    keyName: 'partners.sheraton.name',
-    keyType: 'partners.sheraton.type',
-    keyDesc: 'partners.sheraton.desc',
-    contractId: 'TRV-2054'
-  },
-  {
-    id: 'tassili',
-    initials: 'TA',
-    keyName: 'partners.tassili.name',
-    keyType: 'partners.tassili.type',
-    keyDesc: 'partners.tassili.desc',
-    contractId: 'TRV-2053'
-  },
-  {
-    id: 'condor2',
-    initials: 'CO',
-    keyName: 'partners.condor.name',
-    keyType: 'partners.condor.type',
-    keyDesc: 'partners.condor.desc',
-    contractId: 'TRV-2052'
-  },
-  {
-    id: 'iris2',
-    initials: 'IR',
-    keyName: 'partners.iris.name',
-    keyType: 'partners.iris.type',
-    keyDesc: 'partners.iris.desc',
-    contractId: 'TRV-2051'
-  }
-];
-
-const checkmarkText = computed(() => {
-  return '✓';
+const loopedPartners = computed(() => {
+  const list = activePartners.value;
+  if (list.length === 0) return [];
+  return [...list, ...list, ...list, ...list];
 });
 
 const activeContractPrefixText = computed(() => {
@@ -86,9 +28,8 @@ const activeContractPrefixText = computed(() => {
 </script>
 
 <template>
-  <section class="sponsors-section" id="partners">
+  <section class="sponsors-section" id="partners" v-if="activePartners.length > 0">
     <div class="sponsors-container">
-      
       <!-- Section Header -->
       <div class="sponsors-header">
         <span class="sponsors-badge">
@@ -104,30 +45,28 @@ const activeContractPrefixText = computed(() => {
 
       <!-- Infinite Scrolling Marquee -->
       <div class="marquee-wrapper">
-        <!-- Soft Edge Fades for visual blend -->
         <div class="edge-mask mask-left"></div>
         <div class="edge-mask mask-right"></div>
 
         <!-- Row 1: Scrolling Left -->
         <div class="marquee-row scroll-left-row">
           <div class="marquee-track">
-            <!-- Tripled the content for absolute seamless loop across extra-wide viewports -->
-            <div 
-              v-for="(item, idx) in [...partnersRow1, ...partnersRow1, ...partnersRow1, ...partnersRow1]" 
+            <div
+              v-for="(item, idx) in loopedPartners"
               :key="`row1-${item.id}-${idx}`"
               class="partner-card"
             >
               <div class="card-top">
                 <span class="partner-initials">{{ item.initials }}</span>
                 <div class="partner-info">
-                  <h4 class="partner-name">{{ t(item.keyName) }}</h4>
-                  <span class="partner-type">{{ t(item.keyType) }}</span>
+                  <h4 class="partner-name">{{ item.displayName }}</h4>
+                  <span class="partner-type">{{ item.displayType }}</span>
                 </div>
               </div>
-              <p class="partner-desc">{{ t(item.keyDesc) }}</p>
+              <p class="partner-desc">{{ item.displayDesc }}</p>
               <div class="card-footer">
                 <span class="contract-status">
-                  <span class="check-dot">{{ checkmarkText }}</span>
+                  <span class="check-dot">✓</span>
                   {{ activeContractPrefixText }} {{ item.contractId }}
                 </span>
               </div>
@@ -138,32 +77,29 @@ const activeContractPrefixText = computed(() => {
         <!-- Row 2: Scrolling Right -->
         <div class="marquee-row scroll-right-row">
           <div class="marquee-track">
-            <!-- Tripled the content for absolute seamless loop across extra-wide viewports -->
-            <div 
-              v-for="(item, idx) in [...partnersRow2, ...partnersRow2, ...partnersRow2, ...partnersRow2]" 
+            <div
+              v-for="(item, idx) in [...loopedPartners].reverse()"
               :key="`row2-${item.id}-${idx}`"
               class="partner-card"
             >
               <div class="card-top">
                 <span class="partner-initials">{{ item.initials }}</span>
                 <div class="partner-info">
-                  <h4 class="partner-name">{{ t(item.keyName) }}</h4>
-                  <span class="partner-type">{{ t(item.keyType) }}</span>
+                  <h4 class="partner-name">{{ item.displayName }}</h4>
+                  <span class="partner-type">{{ item.displayType }}</span>
                 </div>
               </div>
-              <p class="partner-desc">{{ t(item.keyDesc) }}</p>
+              <p class="partner-desc">{{ item.displayDesc }}</p>
               <div class="card-footer">
                 <span class="contract-status">
-                  <span class="check-dot">{{ checkmarkText }}</span>
+                  <span class="check-dot">✓</span>
                   {{ activeContractPrefixText }} {{ item.contractId }}
                 </span>
               </div>
             </div>
           </div>
         </div>
-
       </div>
-
     </div>
   </section>
 </template>
@@ -200,9 +136,10 @@ const activeContractPrefixText = computed(() => {
 }
 
 .sponsors-title {
-  font-family: var(--font-serif);
-  font-size: 2.5rem;
-  font-weight: 900;
+  font-family: var(--font-sans);
+  font-size: 2.4rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
   color: var(--color-dark);
   margin-bottom: 16px;
   line-height: 1.2;
@@ -217,7 +154,6 @@ const activeContractPrefixText = computed(() => {
   line-height: 1.6;
 }
 
-/* Marquee wrapper and gradients */
 .marquee-wrapper {
   position: relative;
   width: 100%;
@@ -246,7 +182,6 @@ const activeContractPrefixText = computed(() => {
   background: linear-gradient(to left, var(--color-off-white), transparent);
 }
 
-/* Rows and Tracks */
 .marquee-row {
   width: 100%;
   overflow: hidden;
@@ -260,7 +195,6 @@ const activeContractPrefixText = computed(() => {
   will-change: transform;
 }
 
-/* Animations */
 .scroll-left-row .marquee-track {
   animation: scroll-left-anim 40s linear infinite;
 }
@@ -269,30 +203,20 @@ const activeContractPrefixText = computed(() => {
   animation: scroll-right-anim 40s linear infinite;
 }
 
-/* Hover pauses the marquee for readable premium UX */
 .marquee-row:hover .marquee-track {
   animation-play-state: paused;
 }
 
 @keyframes scroll-left-anim {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
 }
 
 @keyframes scroll-right-anim {
-  0% {
-    transform: translateX(-50%);
-  }
-  100% {
-    transform: translateX(0);
-  }
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0); }
 }
 
-/* Cards Design */
 .partner-card {
   flex-shrink: 0;
   width: 320px;
@@ -391,70 +315,23 @@ const activeContractPrefixText = computed(() => {
 }
 
 .check-dot {
-  color: #10B981; /* Emerald green */
+  color: #10B981;
   font-weight: bold;
 }
 
-/* Dark mode tweaks */
-html.dark-mode .partner-card {
-  background-color: var(--color-white);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-
-html.dark-mode .partner-card:hover {
-  border-color: var(--color-primary);
-}
-
-html.dark-mode .partner-initials {
-  background-color: var(--color-dark-soft);
-  border-color: rgba(255, 255, 255, 0.05);
-}
-
-/* RTL handling */
-html[dir="rtl"] .sponsors-header {
-  direction: rtl;
-}
-
+html[dir="rtl"] .sponsors-header { direction: rtl; }
 html[dir="rtl"] .marquee-wrapper,
 html[dir="rtl"] .marquee-row,
-html[dir="rtl"] .marquee-track {
-  direction: ltr !important;
-}
+html[dir="rtl"] .marquee-track { direction: ltr !important; }
+html[dir="rtl"] .partner-card { direction: rtl; }
+html[dir="rtl"] .partner-info { text-align: right; }
+html[dir="rtl"] .partner-desc { text-align: right; }
 
-html[dir="rtl"] .partner-card {
-  direction: rtl;
-}
-
-html[dir="rtl"] .partner-info {
-  text-align: right;
-}
-
-html[dir="rtl"] .partner-desc {
-  text-align: right;
-}
-
-html[dir="rtl"] .contract-status {
-  display: inline-flex;
-  gap: 6px;
-}
-
-/* Responsive styles */
 @media (max-width: 768px) {
-  .sponsors-section {
-    padding: 60px 0;
-  }
-  .sponsors-title {
-    font-size: 1.85rem;
-  }
-  .sponsors-subtitle {
-    font-size: 13.5px;
-  }
-  .edge-mask {
-    width: 60px;
-  }
-  .partner-card {
-    width: 280px;
-    padding: 18px;
-  }
+  .sponsors-section { padding: 60px 0; }
+  .sponsors-title { font-size: 1.85rem; }
+  .sponsors-subtitle { font-size: 13.5px; }
+  .edge-mask { width: 60px; }
+  .partner-card { width: 280px; padding: 18px; }
 }
 </style>
