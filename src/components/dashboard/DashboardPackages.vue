@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { store, addUmrahPackage, deleteUmrahPackage } from '../../store';
+import ImageUpload from '../common/ImageUpload.vue';
 
 const showAddPkgForm = ref(false);
 
@@ -164,8 +165,13 @@ const submitPkg = () => {
           <input v-model="newPkg.madinahDist" class="premium-input pk-input" />
         </div>
         <div class="pk-span-2">
-          <label class="pk-label">Program Illustration Cover URL</label>
-          <input v-model="newPkg.image" class="premium-input pk-input" />
+          <ImageUpload
+            v-model="newPkg.image"
+            label="Program Cover Illustration"
+            shape="rectangle"
+            folder="packages"
+            placeholder="Drop package photo here or click to browse"
+          />
         </div>
       </div>
       <div class="pk-form-actions">

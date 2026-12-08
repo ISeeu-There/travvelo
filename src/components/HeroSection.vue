@@ -140,13 +140,13 @@ const resetForm = () => {
   bookingRef.value = '';
 };
 
-const handleBooking = () => {
+const handleBooking = async () => {
   if (!pilgrimName.value || !pilgrimPhone.value) return;
   
   const pkg = packages.value.find(p => p.id === selectedPkgId.value);
   const pkgName = pkg ? pkg.name : 'Unknown Package';
 
-  const newBk = storeAddBooking({
+  const newBk = await storeAddBooking({
     packageId: selectedPkgId.value || 1,
     packageName: pkgName,
     clientName: pilgrimName.value,

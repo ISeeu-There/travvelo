@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { store, addDestination, deleteDestination } from '../../store';
+import ImageUpload from '../common/ImageUpload.vue';
 
 const showAddDestForm = ref(false);
 
@@ -71,8 +72,13 @@ const submitDest = () => {
           <input v-model="newDest.locationAr" placeholder="إندونيسيا" class="premium-input de-input de-rtl" dir="rtl" />
         </div>
         <div class="de-span-2">
-          <label class="de-label">High-Quality Cover Image URL</label>
-          <input v-model="newDest.image" class="premium-input de-input" />
+          <ImageUpload
+            v-model="newDest.image"
+            label="Destination Cover Image"
+            shape="rectangle"
+            folder="destinations"
+            placeholder="Drop destination photo here or click to browse"
+          />
         </div>
       </div>
       <div class="de-form-actions">

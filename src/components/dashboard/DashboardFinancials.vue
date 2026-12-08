@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { store, addTransaction, deleteTransaction } from '../../store';
 
-const props = defineProps<{
+defineProps<{
   formatCurrency: (v: number) => string;
 }>();
 

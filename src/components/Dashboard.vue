@@ -99,11 +99,15 @@ const sparklinePath = computed(() => {
           </div>
           <div class="flex items-center gap-3 flex-1 sm:flex-initial">
             <span class="text-lg flex items-center justify-center">🛡️</span>
-            <div style="margin-right: 20px;">
-              <span class="block text-[8px] font-bold text-slate-400 uppercase tracking-widest">Cache State</span>
-              <span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+            <div style="margin-right: 10px;">
+              <span class="block text-[8px] font-bold text-slate-400 uppercase tracking-widest">Database Sync</span>
+              <span v-if="store.isSupabaseConnected" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
                 <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
-                Authorized
+                Supabase Live
+              </span>
+              <span v-else class="text-[10px] font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 bg-amber-500 rounded-full"></span>
+                Local &amp; Cache Mode
               </span>
             </div>
           </div>

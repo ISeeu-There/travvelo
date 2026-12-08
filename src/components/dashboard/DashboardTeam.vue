@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { store, addTeamMember, deleteTeamMember } from '../../store';
+import ImageUpload from '../common/ImageUpload.vue';
 
 const showAddTeamForm = ref(false);
 
@@ -98,8 +99,13 @@ const submitTeam = () => {
           <textarea v-model="newTeam.bio" class="premium-input tm-textarea"></textarea>
         </div>
         <div class="tm-span-2">
-          <label class="tm-label">Avatar URL</label>
-          <input v-model="newTeam.image" class="premium-input tm-input" />
+          <ImageUpload
+            v-model="newTeam.image"
+            label="Guide Avatar Photo"
+            shape="circle"
+            folder="avatars"
+            placeholder="Drop guide photo here or browse"
+          />
         </div>
       </div>
       <div class="tm-form-actions">

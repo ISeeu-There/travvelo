@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import { store } from '../../store';
 
-const props = defineProps<{
+defineProps<{
   totalRevenue: number;
   totalExpenses: number;
   netProfit: number;
