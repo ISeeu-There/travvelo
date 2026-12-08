@@ -90,7 +90,7 @@ const submitDest = () => {
     <!-- Grid -->
     <div class="de-grid">
       <div v-for="dest in store.destinations" :key="dest.id" class="de-card group">
-        <img :src="dest.image" :alt="dest.name" class="de-img group-hover:scale-105" />
+        <img :src="dest.image" :alt="dest.name" loading="lazy" decoding="async" class="de-img group-hover:scale-105" />
         <div class="de-overlay">
           <span class="de-location-badge">📍 {{ dest.location }}</span>
           <h3 class="de-card-name">{{ dest.name }}</h3>

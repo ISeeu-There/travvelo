@@ -2,6 +2,7 @@
 import { inject, computed } from 'vue';
 import { useI18n } from '../i18n';
 import { store, type RandonneeProgram } from '../store';
+import imgDjurdjura from '../assets/images/trek_djurdjura_1796738248943.webp';
 
 const { t, locale } = useI18n();
 const openCard = inject<(type: string, data: any, event: MouseEvent) => void>('openCard');
@@ -46,6 +47,13 @@ const handleCardClick = (memory: any, event: MouseEvent) => {
     openCard('destination', memory, event);
   }
 };
+
+const handleImgError = (event: Event) => {
+  const img = event.target as HTMLImageElement | null;
+  if (img && img.src !== imgDjurdjura) {
+    img.src = imgDjurdjura;
+  }
+};
 </script>
 
 <template>
@@ -64,7 +72,7 @@ const handleCardClick = (memory: any, event: MouseEvent) => {
           class="dest-card cursor-pointer group"
           @click="handleCardClick(dest, $event)"
         >
-          <img :src="dest.image" :alt="dest.displayName" class="dest-card__img transition-transform duration-700 group-hover:scale-110" referrerpolicy="no-referrer" />
+          <img :src="dest.image" :alt="dest.displayName" @error="handleImgError" loading="lazy" decoding="async" class="dest-card__img transition-transform duration-700 group-hover:scale-110" referrerpolicy="no-referrer" />
           <div class="dest-card__tag transition-all duration-300 group-hover:bg-amber-400 group-hover:text-dark" :title="dest.displayLocation">
             <span class="dest-card__pin">📍</span>
             <span class="dest-card__name font-semibold">{{ dest.placeLabel }}</span>

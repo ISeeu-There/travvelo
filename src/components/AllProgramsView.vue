@@ -7,7 +7,7 @@ import {
   type RandonneeProgram,
   type ProgramDifficulty
 } from '../store';
-import imgDjurdjura from '../assets/images/trek_djurdjura_1796738248943.jpg';
+import imgDjurdjura from '../assets/images/trek_djurdjura_1796738248943.webp';
 
 const { t, locale } = useI18n();
 const openCard = inject<(type: string, data: any, event: MouseEvent) => void>('openCard');
@@ -114,6 +114,8 @@ const handleImgError = (event: Event) => {
               :src="program.image"
               :alt="getLoc(program, 'name')"
               @error="handleImgError"
+              loading="lazy"
+              decoding="async"
               class="ap-card-img"
               referrerpolicy="no-referrer"
             />

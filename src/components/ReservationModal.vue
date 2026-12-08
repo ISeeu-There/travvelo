@@ -137,7 +137,7 @@ const handleClose = () => {
 
           <!-- Program Banner Preview -->
           <div class="res-hero">
-            <img :src="program.image" :alt="localizedName" class="res-hero-img" referrerpolicy="no-referrer" />
+            <img :src="program.image" :alt="localizedName" decoding="async" class="res-hero-img" referrerpolicy="no-referrer" />
             <div class="res-hero-overlay"></div>
             <div class="res-hero-content">
               <div class="res-hero-badges">

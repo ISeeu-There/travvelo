@@ -2,7 +2,7 @@
 import { ref, onMounted, onUnmounted, computed, inject } from 'vue';
 import { useI18n } from '../i18n';
 import { store as globalStore, getProgramReservationCount, type RandonneeProgram } from '../store';
-import heroRandonneeImg from '../assets/images/hero_randonnee_1796738248919.jpg';
+import heroRandonneeImg from '../assets/images/hero_randonnee_1796738248919.webp';
 
 const { t, locale } = useI18n();
 const openCard = inject<(type: string, data: any, event: MouseEvent) => void>('openCard');
@@ -86,6 +86,9 @@ const explorerSubtitle = computed(() => {
       <img
         :src="heroRandonneeImg"
         alt="Mountain ridge randonnée trail at golden hour"
+        loading="eager"
+        fetchpriority="high"
+        decoding="async"
         class="animate-ken-burns scale-105 filter brightness-95"
       />
       <div class="hero__overlay"></div>
@@ -160,7 +163,7 @@ const explorerSubtitle = computed(() => {
               <div class="rando-programs-grid">
                 <article v-for="prog in activePrograms" :key="prog.id" class="rando-card">
                   <div class="rando-card-img-wrap">
-                    <img :src="prog.image" :alt="localizedTitle(prog)" referrerpolicy="no-referrer" />
+                    <img :src="prog.image" :alt="localizedTitle(prog)" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
                     <span class="rando-diff-chip">{{ t('programs.difficulty.' + prog.difficulty) }}</span>
                     <span class="rando-dur-chip">⏱ {{ localizedDuration(prog) }}</span>
                   </div>

@@ -10,6 +10,7 @@ import {
   type RandonneeProgram
 } from '../../store';
 import ImageUpload from '../common/ImageUpload.vue';
+import imgDjurdjura from '../../assets/images/trek_djurdjura_1796738248943.webp';
 
 const showProgramForm = ref(false);
 const editingProgramId = ref<number | null>(null);
@@ -107,7 +108,7 @@ const submitProgram = async () => {
     tagline: form.value.tagline.trim() || 'Guided alpine hike with certified mountain leaders.',
     taglineFr: form.value.taglineFr.trim() || form.value.tagline.trim() || 'Randonnée guidée en montagne avec encadrement certifié.',
     taglineAr: form.value.taglineAr.trim() || form.value.tagline.trim() || 'رحلة مشي جبلي مؤطرة برفقة مرشدين محترفين.',
-    image: form.value.image || 'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=900&q=80',
+    image: form.value.image || imgDjurdjura,
     showInTopDestinations: form.value.showInTopDestinations,
     showInPrograms: form.value.showInPrograms,
     rating: '4.9',
@@ -271,7 +272,7 @@ const submitProgram = async () => {
     <div class="pk-list">
       <div v-for="pkg in store.packages" :key="pkg.id" class="pk-card group">
         <div class="pk-card-image">
-          <img :src="pkg.image" :alt="pkg.name" class="pk-img group-hover:scale-105" />
+          <img :src="pkg.image" :alt="pkg.name" loading="lazy" decoding="async" class="pk-img group-hover:scale-105" />
           <div class="pk-img-overlay">
             <div class="prog-overlay-pills">
               <span class="pk-duration-badge">{{ pkg.difficulty }}</span>

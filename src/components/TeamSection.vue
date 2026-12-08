@@ -2,7 +2,7 @@
 import { inject, computed } from 'vue';
 import { useI18n } from '../i18n';
 import { store, type TeamMember } from '../store';
-import teamYassine from '../assets/team-yassine.png';
+import { createGuideAvatarSvg } from '../utils/imageOptimizer';
 
 const { t, locale } = useI18n();
 const openCard = inject<(type: string, data: any, event: MouseEvent) => void>('openCard');
@@ -21,11 +21,11 @@ const handleCardClick = (member: any, event: MouseEvent) => {
   }
 };
 
-const handleImgError = (event: Event) => {
+const handleImgError = (event: Event, name?: string) => {
   const img = event.target as HTMLImageElement | null;
-  if (img && img.src !== teamYassine) {
-    img.src = teamYassine;
-  }
+  if (!img || img.dataset.fallbackApplied === '1') return;
+  img.dataset.fallbackApplied = '1';
+  img.src = createGuideAvatarSvg(name || img.alt || 'Guide');
 };
 </script>
 
@@ -48,7 +48,7 @@ const handleImgError = (event: Event) => {
       <!-- Lead Guide / Founder -->
       <div class="team-card team-card--ceo cursor-pointer group float-ambient-1" @click="handleCardClick(translatedMembers[0], $event)">
         <div class="team-card__image-container overflow-hidden">
-          <img :src="translatedMembers[0].image" :alt="translatedMembers[0].name" @error="handleImgError" class="team-card__img transition-transform duration-500 group-hover:scale-110" referrerpolicy="no-referrer" />
+          <img :src="translatedMembers[0].image" :alt="translatedMembers[0].name" @error="handleImgError($event, translatedMembers[0].name)" loading="lazy" decoding="async" class="team-card__img transition-transform duration-500 group-hover:scale-110" referrerpolicy="no-referrer" />
         </div>
         <div class="team-card__info transition-transform duration-300 group-hover:-translate-y-1">
           <h3 class="team-card__name flex items-center justify-between">
@@ -70,7 +70,7 @@ const handleImgError = (event: Event) => {
           @click="handleCardClick(m, $event)"
         >
           <div class="team-card__image-container overflow-hidden">
-            <img :src="m.image" :alt="m.name" @error="handleImgError" class="team-card__img transition-transform duration-500 group-hover:scale-110" referrerpolicy="no-referrer" />
+            <img :src="m.image" :alt="m.name" @error="handleImgError($event, m.name)" loading="lazy" decoding="async" class="team-card__img transition-transform duration-500 group-hover:scale-110" referrerpolicy="no-referrer" />
           </div>
           <div class="team-card__info transition-transform duration-300 group-hover:-translate-y-1">
             <h3 class="team-card__name flex items-center justify-between">

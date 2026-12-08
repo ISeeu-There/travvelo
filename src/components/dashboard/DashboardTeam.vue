@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { store, addTeamMember, updateTeamMember, deleteTeamMember, type TeamMember } from '../../store';
+import { createGuideAvatarSvg } from '../../utils/imageOptimizer';
 import ImageUpload from '../common/ImageUpload.vue';
 
 const showTeamForm = ref(false);
@@ -72,7 +73,7 @@ const submitTeam = async () => {
     roleAr: form.value.roleAr.trim() || form.value.role.trim(),
     phone: form.value.phone.trim() || '+213 550 000 000',
     email: form.value.email.trim() || 'guides@trevvelo-rando.com',
-    image: form.value.image || 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
+    image: form.value.image || createGuideAvatarSvg(form.value.name.trim()),
     bio: form.value.bio.trim(),
     bioFr: form.value.bioFr.trim() || form.value.bio.trim(),
     bioAr: form.value.bioAr.trim() || form.value.bio.trim(),
@@ -202,7 +203,7 @@ const submitTeam = async () => {
 
         <div class="tm-avatar-section">
           <div class="tm-avatar-wrap">
-            <img :src="member.image" :alt="member.name" class="tm-avatar-img group-hover:scale-105" />
+            <img :src="member.image" :alt="member.name" loading="lazy" decoding="async" class="tm-avatar-img group-hover:scale-105" />
           </div>
           <div>
             <h3 class="tm-member-name">{{ member.name }}</h3>

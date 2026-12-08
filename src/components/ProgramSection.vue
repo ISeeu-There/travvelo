@@ -2,7 +2,7 @@
 import { inject, computed } from 'vue';
 import { useI18n } from '../i18n';
 import { store, getProgramReservationCount, type RandonneeProgram } from '../store';
-import imgDjurdjura from '../assets/images/trek_djurdjura_1796738248943.jpg';
+import imgDjurdjura from '../assets/images/trek_djurdjura_1796738248943.webp';
 
 const { t, locale } = useI18n();
 const openCard = inject<(type: string, data: any, event: MouseEvent) => void>('openCard');
@@ -98,7 +98,7 @@ const handleImgError = (event: Event) => {
         class="program-card cursor-pointer group"
         @click="handleCardClick(program, $event)"
       >
-        <img :src="program.image" :alt="getLocalizedTitle(program)" @error="handleImgError" class="program-card__img transition-transform duration-700 group-hover:scale-110" referrerpolicy="no-referrer" />
+        <img :src="program.image" :alt="getLocalizedTitle(program)" @error="handleImgError" loading="lazy" decoding="async" class="program-card__img transition-transform duration-700 group-hover:scale-110" referrerpolicy="no-referrer" />
         <div class="program-card__overlay transition-opacity duration-300 group-hover:opacity-40"></div>
 
         <!-- Top badge: Difficulty -->

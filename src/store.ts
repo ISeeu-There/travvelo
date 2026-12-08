@@ -1,16 +1,11 @@
 import { reactive, watch } from 'vue';
 import { supabase, isSupabaseConfigured } from './supabase';
 
-import imgDjurdjura from './assets/images/trek_djurdjura_1796738248943.jpg';
-import imgChrea from './assets/images/trek_chrea_1796738249406.jpg';
-import imgTassili from './assets/images/trek_tassili_1796738249984.jpg';
-import imgGorges from './assets/images/trek_gorges_1796738250838.jpg';
-
-import teamYassine from './assets/team-yassine.png';
-import teamLina from './assets/team-lina.png';
-import teamAmine from './assets/team-amine.png';
-import teamSara from './assets/team-sara.png';
-import teamRiad from './assets/team-riad.png';
+import imgDjurdjura from './assets/images/trek_djurdjura_1796738248943.webp';
+import imgChrea from './assets/images/trek_chrea_1796738249406.webp';
+import imgTassili from './assets/images/trek_tassili_1796738249984.webp';
+import imgGorges from './assets/images/trek_gorges_1796738250838.webp';
+import { createGuideAvatarSvg } from './utils/imageOptimizer';
 
 export type ProgramDifficulty = 'Easy' | 'Moderate' | 'Challenging' | 'Expert';
 
@@ -317,7 +312,7 @@ const initialTeam: TeamMember[] = [
     role: 'Lead Mountain Guide & Founder',
     roleAr: 'القائد والمؤسس ومرشد جبلي أول',
     roleFr: 'Fondateur & Guide Alpin Principal',
-    image: teamYassine,
+    image: createGuideAvatarSvg('Yassine B.'),
     bio: 'Certified high-mountain expedition leader with 15 years guiding across the Atlas, Djurdjura, and Hoggar peaks. Passionate about safe, sustainable eco-trekking.',
     bioAr: 'قائد بعثات جبلية معتمد بخبرة 15 عاماً في قمم الأطلس وجرجرة والهقار، شغوف بسياحة المشي الآمنة والمستدامة.',
     bioFr: 'Guide de haute montagne certifié avec 15 ans d\'expérience sur l\'Atlas, le Djurdjura et le Hoggar.',
@@ -334,7 +329,7 @@ const initialTeam: TeamMember[] = [
     role: 'Trail Planner & Botanist',
     roleAr: 'مخططة المسارات وخبيرة الطبيعة',
     roleFr: 'Planificatrice de Sentiers & Botaniste',
-    image: teamLina,
+    image: createGuideAvatarSvg('Lina D.'),
     bio: 'Designs forest loops and botanical discovery hikes across northern Algeria’s national parks, ensuring every pace is welcoming and memorable.',
     bioAr: 'تصمم مسارات الغابات ورحلات استكشاف الطبيعة في الحظائر الوطنية بشمال الجزائر بعناية فائقة.',
     bioFr: 'Conçoit nos boucles forestières et randonnées botaniques dans les parcs nationaux.',
@@ -351,7 +346,7 @@ const initialTeam: TeamMember[] = [
     role: 'Summit Safety & Rescue Lead',
     roleAr: 'مسؤول السلامة الجبلية والإنقاذ',
     roleFr: 'Responsable Sécurité & Sommets',
-    image: teamAmine,
+    image: createGuideAvatarSvg('Amine K.'),
     bio: 'Leads technical ridge ascents and checks every safety protocol, GPS beacon, and weather window before departure.',
     bioAr: 'يشرف على الصعود الجبلي المتقدم ويراجع جميع بروتوكولات السلامة وأجهزة التتبع والأحوال الجوية قبل كل رحلة.',
     bioFr: 'Dirige nos ascensions techniques et valide chaque protocole de sécurité et fenêtre météo.',
@@ -368,7 +363,7 @@ const initialTeam: TeamMember[] = [
     role: 'Hiker Care & Bivouac Host',
     roleAr: 'رعاية المشاركين وتنظيم المخيمات',
     roleFr: 'Accueil Randonneurs & Bivouac',
-    image: teamSara,
+    image: createGuideAvatarSvg('Sara M.'),
     bio: 'Coordinates group warmups, nutrition stops, and warm camp hospitality from trailhead pickup to sunset return.',
     bioAr: 'تنسق التجمعات الصباحية ونقاط التزود بالطاقة وضيافة المخيمات الجبلية بكل احترافية.',
     bioFr: 'Coordonne l\'accueil des groupes, les ravitaillements et l\'hospitalité en bivouac.',
@@ -385,7 +380,7 @@ const initialTeam: TeamMember[] = [
     role: 'Expedition Logistics Director',
     roleAr: 'مدير اللوجستيات والبعثات الصحراوية',
     roleFr: 'Directeur Logistique Expéditions',
-    image: teamRiad,
+    image: createGuideAvatarSvg('Riad T.'),
     bio: 'Manages 4x4 desert support fleets, camping equipment quality, and multi-day Saharan bivouac expeditions.',
     bioAr: 'يدير أساطيل الدفع الرباعي وجودة معدات التخييم وبعثات الترحال الصحراوية متعددة الأيام.',
     bioFr: 'Gère la logistique 4x4, l\'équipement technique et les expéditions sahariennes.',
@@ -522,13 +517,8 @@ function resolveTeamImage(rawImage?: string, idOrName?: string): string {
   if (img && (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('data:image/'))) {
     return img;
   }
-  const probe = `${img} ${idOrName || ''}`.toLowerCase();
-  if (probe.includes('lina')) return teamLina;
-  if (probe.includes('amine')) return teamAmine;
-  if (probe.includes('sara')) return teamSara;
-  if (probe.includes('riad')) return teamRiad;
-  if (probe.includes('yassine')) return teamYassine;
-  return img && !img.startsWith('/assets/') && !img.startsWith('/src/') ? img : teamYassine;
+  const label = (idOrName || '').trim() || 'Guide';
+  return createGuideAvatarSvg(label);
 }
 
 function resolveProgramImage(rawImage?: string, titleOrId?: string | number): string {

@@ -161,7 +161,7 @@ const goToPrograms = () => {
         <div v-if="props.activeCard?.type === 'team'" class="team-expanded-grid">
           <div class="team-col-left">
             <div class="large-team-img-wrap">
-              <img :src="props.activeCard.data.image" :alt="props.activeCard.data.name" />
+              <img :src="props.activeCard.data.image" :alt="props.activeCard.data.name" decoding="async" />
               <div class="img-overlay-glow"></div>
             </div>
 

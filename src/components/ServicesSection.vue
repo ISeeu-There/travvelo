@@ -2,7 +2,7 @@
 import { inject, computed } from 'vue';
 import { useI18n } from '../i18n';
 import { store } from '../store';
-import imgGorges from '../assets/images/trek_gorges_1796738250838.jpg';
+import imgGorges from '../assets/images/trek_gorges_1796738250838.webp';
 
 const { t, locale } = useI18n();
 const openCard = inject<(type: string, data: any, event: MouseEvent) => void>('openCard');
@@ -35,7 +35,7 @@ const handleCardClick = (event: MouseEvent) => {
   <section class="services" id="services">
     <!-- Scenic mountain canyon background with dark overlay -->
     <div class="services__bg">
-      <img :src="imgGorges" alt="Mountain canyon hiking trail" referrerpolicy="no-referrer" />
+      <img :src="imgGorges" alt="Mountain canyon hiking trail" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
       <div class="services__overlay"></div>
     </div>
 

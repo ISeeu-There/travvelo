@@ -87,7 +87,7 @@ const programBreakdown = computed(() => {
       <div v-if="programBreakdown.length > 0" class="ov-prog-list">
         <div v-for="prog in programBreakdown" :key="prog.id" class="ov-prog-row">
           <div class="ov-prog-info">
-            <img :src="prog.image" :alt="prog.name" class="ov-prog-thumb" />
+            <img :src="prog.image" :alt="prog.name" loading="lazy" decoding="async" class="ov-prog-thumb" />
             <div>
               <strong class="ov-prog-name">{{ prog.name }}</strong>
               <div class="ov-prog-tags">

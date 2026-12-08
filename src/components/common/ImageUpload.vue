@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { uploadImageFile } from '../../supabase';
+import { uploadImageWithStats } from '../../supabase';
+import { formatBytes } from '../../utils/imageOptimizer';
 
 const props = withDefaults(
   defineProps<{
@@ -30,6 +31,7 @@ const isUploading = ref(false);
 const uploadError = ref('');
 const inputMode = ref<'upload' | 'url'>('upload');
 const manualUrl = ref(props.modelValue || '');
+const compressionStats = ref<{ label: string } | null>(null);
 
 watch(() => props.modelValue, (val) => {
   manualUrl.value = val || '';
@@ -59,19 +61,36 @@ const processFile = async (file: File) => {
     return;
   }
 
-  // Size limit check (max 8MB)
-  if (file.size > 8 * 1024 * 1024) {
-    uploadError.value = 'Image size should be under 8MB.';
+  // Size limit check (max 15MB raw — compressed to lightweight WebP before upload)
+  if (file.size > 15 * 1024 * 1024) {
+    uploadError.value = 'Image size should be under 15MB.';
     return;
   }
 
   uploadError.value = '';
+  compressionStats.value = null;
   isUploading.value = true;
 
   try {
-    const url = await uploadImageFile(file, props.folder);
-    emit('update:modelValue', url);
-    manualUrl.value = url;
+    const result = await uploadImageWithStats(file, props.folder, {
+      maxWidth: props.shape === 'circle' ? 512 : 1280,
+      maxHeight: props.shape === 'circle' ? 512 : 960,
+      quality: 0.82
+    });
+    emit('update:modelValue', result.url);
+    manualUrl.value = result.url;
+
+    const savedPct =
+      result.originalBytes > result.optimizedBytes && result.originalBytes > 0
+        ? Math.round(((result.originalBytes - result.optimizedBytes) / result.originalBytes) * 100)
+        : 0;
+    const fmt = result.mimeType.includes('webp') ? 'WebP' : 'Optimized';
+    compressionStats.value = {
+      label:
+        savedPct > 0
+          ? `${fmt} · ${formatBytes(result.optimizedBytes)} (-${savedPct}%)`
+          : `${fmt} · ${formatBytes(result.optimizedBytes)}`
+    };
   } catch (err: any) {
     uploadError.value = err.message || 'Failed to process image';
   } finally {
@@ -85,9 +104,11 @@ const processFile = async (file: File) => {
 const removeImage = () => {
   emit('update:modelValue', '');
   manualUrl.value = '';
+  compressionStats.value = null;
 };
 
 const applyManualUrl = () => {
+  compressionStats.value = null;
   emit('update:modelValue', manualUrl.value);
 };
 </script>
@@ -130,7 +151,7 @@ const applyManualUrl = () => {
       <!-- Image Preview State (When image is present) -->
       <div v-if="modelValue && !isUploading" class="preview-card" :class="shape === 'circle' ? 'circle-mode' : 'rect-mode'">
         <div class="preview-media" :class="shape === 'circle' ? 'avatar-circle' : 'banner-rect'">
-          <img :src="modelValue" alt="Uploaded Preview" class="preview-img" />
+          <img :src="modelValue" alt="Uploaded Preview" class="preview-img" loading="lazy" decoding="async" />
           
           <div class="preview-overlay">
             <button type="button" @click="triggerBrowse" class="action-btn change-btn" title="Change Image">
@@ -143,9 +164,14 @@ const applyManualUrl = () => {
         </div>
         
         <div class="preview-info" v-if="shape === 'rectangle'">
-          <span class="preview-success-badge">✓ Ready</span>
+          <span class="preview-success-badge">
+            ✓ {{ compressionStats ? compressionStats.label : 'Ready' }}
+          </span>
           <span class="preview-url-text">{{ modelValue }}</span>
         </div>
+        <span v-else-if="compressionStats" class="preview-success-badge">
+          ✓ {{ compressionStats.label }}
+        </span>
       </div>
 
       <!-- Dropzone (When no image or in upload state) -->
@@ -164,7 +190,7 @@ const applyManualUrl = () => {
       >
         <div v-if="isUploading" class="uploading-spinner-state">
           <div class="upload-spinner"></div>
-          <span class="upload-text">Processing &amp; Uploading...</span>
+          <span class="upload-text">Optimizing &amp; Uploading...</span>
         </div>
 
         <div v-else class="dropzone-content">
@@ -175,7 +201,7 @@ const applyManualUrl = () => {
           </div>
           <div class="dropzone-text-group">
             <span class="dropzone-title">Click to upload or drag &amp; drop</span>
-            <span class="dropzone-meta">PNG, JPG, WebP (up to 8MB)</span>
+            <span class="dropzone-meta">PNG, JPG, WebP (auto-compressed · up to 15MB)</span>
           </div>
         </div>
       </div>
@@ -368,7 +394,9 @@ const applyManualUrl = () => {
 }
 
 .preview-card.circle-mode {
+  flex-direction: column;
   justify-content: center;
+  gap: 0.5rem;
   padding: 1rem;
 }
 
