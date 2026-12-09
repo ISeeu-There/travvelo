@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { store, addDestination, deleteDestination } from '../../store';
+import { store, addDestination, deleteDestination, type Destination } from '../../store';
 import ImageUpload from '../common/ImageUpload.vue';
+import ConfirmDeleteModal from '../common/ConfirmDeleteModal.vue';
 
 const showAddDestForm = ref(false);
+const pendingDeleteDest = ref<Destination | null>(null);
+const isDeletingDest = ref(false);
 
 const newDest = ref({
   name: '',
@@ -36,6 +39,21 @@ const submitDest = () => {
     locationFr: 'Europe'
   };
   showAddDestForm.value = false;
+};
+
+const requestDeleteDest = (dest: Destination) => {
+  pendingDeleteDest.value = dest;
+};
+
+const confirmDeleteDest = async () => {
+  if (!pendingDeleteDest.value) return;
+  isDeletingDest.value = true;
+  try {
+    await deleteDestination(pendingDeleteDest.value.id);
+    pendingDeleteDest.value = null;
+  } finally {
+    isDeletingDest.value = false;
+  }
 };
 </script>
 
@@ -96,9 +114,19 @@ const submitDest = () => {
           <h3 class="de-card-name">{{ dest.name }}</h3>
           <span class="de-card-name-ar" dir="rtl" v-if="dest.nameAr">{{ dest.nameAr }}</span>
         </div>
-        <button @click.stop="deleteDestination(dest.id)" class="de-delete-btn">✕</button>
+        <button type="button" @click.stop="requestDeleteDest(dest)" class="de-delete-btn" title="Delete destination">✕</button>
       </div>
     </div>
+
+    <ConfirmDeleteModal
+      :open="pendingDeleteDest !== null"
+      title="Delete Destination?"
+      :item-name="pendingDeleteDest?.name"
+      message="Are you sure you want to delete this destination?"
+      :is-deleting="isDeletingDest"
+      @cancel="pendingDeleteDest = null"
+      @confirm="confirmDeleteDest"
+    />
   </div>
 </template>
 

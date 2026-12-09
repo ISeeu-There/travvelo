@@ -682,10 +682,59 @@ function mapTeamToDB(team: TeamMember) {
   };
 }
 
+function mapPartnerFromDB(p: any): Partner {
+  return {
+    id: p.id,
+    initials: p.initials,
+    name: p.name,
+    nameAr: p.name_ar,
+    nameFr: p.name_fr,
+    type: p.type,
+    typeAr: p.type_ar,
+    typeFr: p.type_fr,
+    desc: p.description,
+    descAr: p.description_ar,
+    descFr: p.description_fr,
+    contractId: p.contract_id
+  };
+}
+
+function mapPartnerToDB(partner: Partner) {
+  return {
+    id: partner.id,
+    initials: partner.initials,
+    name: partner.name,
+    name_ar: partner.nameAr || null,
+    name_fr: partner.nameFr || null,
+    type: partner.type,
+    type_ar: partner.typeAr || null,
+    type_fr: partner.typeFr || null,
+    description: partner.desc,
+    description_ar: partner.descAr || null,
+    description_fr: partner.descFr || null,
+    contract_id: partner.contractId
+  };
+}
+
+function mapServiceFromDB(s: any): ServiceItem {
+  const base = initialServices.find((item) => item.key === s.key);
+  return {
+    id: Number(s.id),
+    title: s.title,
+    titleAr: s.title_ar || base?.titleAr,
+    titleFr: s.title_fr || base?.titleFr,
+    icon: s.icon || '🥾',
+    key: s.key,
+    description: s.description || base?.description,
+    descriptionAr: base?.descriptionAr,
+    descriptionFr: base?.descriptionFr
+  };
+}
+
 function mapBookingFromDB(row: any): Booking {
   return {
     id: row.id,
-    packageId: Number(row.package_id),
+    packageId: Number(row.package_id || 0),
     packageName: row.package_name,
     clientName: row.client_name,
     clientPhone: row.client_phone,
@@ -702,10 +751,15 @@ function mapBookingFromDB(row: any): Booking {
   };
 }
 
-function mapBookingToDB(b: Booking) {
+function mapBookingToDB(b: Booking, validPackageIds?: Set<number>) {
+  const packageIdValid =
+    typeof b.packageId === 'number' &&
+    b.packageId > 0 &&
+    (!validPackageIds || validPackageIds.has(b.packageId));
+
   return {
     id: b.id,
-    package_id: b.packageId,
+    package_id: packageIdValid ? b.packageId : null,
     package_name: b.packageName,
     client_name: b.clientName,
     client_phone: b.clientPhone,
@@ -721,87 +775,243 @@ function mapBookingToDB(b: Booking) {
 }
 
 // ==============================================================================
-// ASYNC INITIALIZER & SUPABASE REALTIME SYNC
+// ASYNC INITIALIZER, AUTO-SEED & SUPABASE REALTIME SYNC
 // ==============================================================================
+let initPromise: Promise<void> | null = null;
+let realtimeSubscribed = false;
+
+async function seedEmptySupabaseDatabase() {
+  if (!supabase) return null;
+
+  // 1. Seed packages first so PostgreSQL generates BIGSERIAL IDs for foreign keys
+  const { data: insertedPkgs, error: insPkgErr } = await supabase
+    .from('packages')
+    .insert(initialPackages.map(mapPackageToDB))
+    .select();
+
+  if (insPkgErr) {
+    console.error('Supabase initial packages seed failed:', insPkgErr);
+    return null;
+  }
+
+  // 2. Seed services (matches schema.sql columns)
+  const { data: insertedServices, error: insSvcErr } = await supabase
+    .from('services')
+    .insert(
+      initialServices.map((s) => ({
+        title: s.title,
+        title_ar: s.titleAr || null,
+        title_fr: s.titleFr || null,
+        icon: s.icon,
+        key: s.key,
+        description: s.description || null
+      }))
+    )
+    .select();
+
+  if (insSvcErr) {
+    console.warn('Supabase initial services seed notice:', insSvcErr);
+  }
+
+  // 3. Seed team members
+  const { data: insertedTeam, error: insTeamErr } = await supabase
+    .from('team_members')
+    .upsert(initialTeam.map(mapTeamToDB), { onConflict: 'id', ignoreDuplicates: true })
+    .select();
+
+  if (insTeamErr) {
+    console.warn('Supabase initial team seed notice:', insTeamErr);
+  }
+
+  // 4. Seed partners
+  const { data: insertedPartners, error: insPartErr } = await supabase
+    .from('partners')
+    .upsert(initialPartners.map(mapPartnerToDB), { onConflict: 'id', ignoreDuplicates: true })
+    .select();
+
+  if (insPartErr) {
+    console.warn('Supabase initial partners seed notice:', insPartErr);
+  }
+
+  // 5. Seed initial bookings referencing the real inserted package IDs
+  const pkgRows = insertedPkgs || [];
+  const validIds = new Set(pkgRows.map((p: any) => Number(p.id)));
+  const seededBookingsPayload = initialBookings.map((b) => {
+    const matchedPkg = pkgRows.find((p: any) => p.name === b.packageName) || pkgRows[0];
+    return mapBookingToDB(
+      {
+        ...b,
+        packageId: matchedPkg ? Number(matchedPkg.id) : 0
+      },
+      validIds
+    );
+  });
+
+  const { data: insertedBookings, error: insBkErr } = await supabase
+    .from('bookings')
+    .upsert(seededBookingsPayload, { onConflict: 'id', ignoreDuplicates: true })
+    .select();
+
+  if (insBkErr) {
+    console.warn('Supabase initial bookings seed notice:', insBkErr);
+  }
+
+  return {
+    pkgs: pkgRows,
+    svcs: insertedServices || [],
+    team: insertedTeam || [],
+    parts: insertedPartners || [],
+    bks: insertedBookings || []
+  };
+}
+
+function subscribeRealtime() {
+  if (!supabase || realtimeSubscribed) return;
+  realtimeSubscribed = true;
+
+  supabase
+    .channel('public:trevvelo-sync')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, (payload) => {
+      if (payload.eventType === 'INSERT') {
+        const newBooking = mapBookingFromDB(payload.new);
+        if (!store.bookings.some(b => b.id === newBooking.id)) {
+          store.bookings.unshift(newBooking);
+        }
+      } else if (payload.eventType === 'UPDATE') {
+        const updated = mapBookingFromDB(payload.new);
+        const index = store.bookings.findIndex(b => b.id === updated.id);
+        if (index !== -1) store.bookings[index] = updated;
+      } else if (payload.eventType === 'DELETE') {
+        store.bookings = store.bookings.filter(b => b.id !== payload.old.id);
+      }
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'packages' }, (payload) => {
+      if (payload.eventType === 'INSERT') {
+        const created = mapPackageFromDB(payload.new);
+        if (!store.packages.some(p => p.id === created.id)) {
+          store.packages.push(created);
+        }
+      } else if (payload.eventType === 'UPDATE') {
+        const updated = mapPackageFromDB(payload.new);
+        const index = store.packages.findIndex(p => p.id === updated.id);
+        if (index !== -1) store.packages[index] = updated;
+      } else if (payload.eventType === 'DELETE') {
+        const deletedId = Number(payload.old.id);
+        store.packages = store.packages.filter(p => p.id !== deletedId);
+      }
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'team_members' }, (payload) => {
+      if (payload.eventType === 'INSERT') {
+        const created = mapTeamFromDB(payload.new);
+        if (!store.teamMembers.some(m => m.id === created.id)) {
+          store.teamMembers.push(created);
+        }
+      } else if (payload.eventType === 'UPDATE') {
+        const updated = mapTeamFromDB(payload.new);
+        const index = store.teamMembers.findIndex(m => m.id === updated.id);
+        if (index !== -1) store.teamMembers[index] = updated;
+      } else if (payload.eventType === 'DELETE') {
+        store.teamMembers = store.teamMembers.filter(m => m.id !== payload.old.id);
+      }
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'partners' }, (payload) => {
+      if (payload.eventType === 'INSERT') {
+        const created = mapPartnerFromDB(payload.new);
+        if (!store.partners.some(p => p.id === created.id)) {
+          store.partners.push(created);
+        }
+      } else if (payload.eventType === 'UPDATE') {
+        const updated = mapPartnerFromDB(payload.new);
+        const index = store.partners.findIndex(p => p.id === updated.id);
+        if (index !== -1) store.partners[index] = updated;
+      } else if (payload.eventType === 'DELETE') {
+        store.partners = store.partners.filter(p => p.id !== payload.old.id);
+      }
+    })
+    .subscribe();
+}
+
 export async function initializeStore() {
   if (!supabase || !isSupabaseConfigured()) {
     store.isSupabaseConnected = false;
     return;
   }
 
-  store.isLoading = true;
-  store.syncError = '';
+  if (initPromise) return initPromise;
 
-  try {
-    const [
-      { data: pkgs, error: pkgErr },
-      { data: team, error: teamErr },
-      { data: parts, error: partErr },
-      { data: bks, error: bkErr }
-    ] = await Promise.all([
-      supabase.from('packages').select('*').order('id', { ascending: true }),
-      supabase.from('team_members').select('*'),
-      supabase.from('partners').select('*'),
-      supabase.from('bookings').select('*').order('created_at', { ascending: false })
-    ]);
+  initPromise = (async () => {
+    store.isLoading = true;
+    store.syncError = '';
 
-    if (pkgErr || teamErr || partErr || bkErr) {
-      console.warn('Supabase query notices:', { pkgErr, teamErr, partErr, bkErr });
-    }
+    try {
+      const [
+        { data: pkgs, error: pkgErr },
+        { data: team, error: teamErr },
+        { data: svcs, error: svcErr },
+        { data: parts, error: partErr },
+        { data: bks, error: bkErr }
+      ] = await Promise.all([
+        supabase.from('packages').select('*').order('id', { ascending: true }),
+        supabase.from('team_members').select('*'),
+        supabase.from('services').select('*').order('id', { ascending: true }),
+        supabase.from('partners').select('*'),
+        supabase.from('bookings').select('*').order('created_at', { ascending: false })
+      ]);
 
-    if (pkgs && pkgs.length > 0) {
-      store.packages = pkgs.map(mapPackageFromDB);
-    }
-    if (team && team.length > 0) {
-      store.teamMembers = team.map(mapTeamFromDB);
-    }
-    if (parts && parts.length > 0) {
-      store.partners = parts.map((p: any) => ({
-        id: p.id,
-        initials: p.initials,
-        name: p.name,
-        nameAr: p.name_ar,
-        nameFr: p.name_fr,
-        type: p.type,
-        typeAr: p.type_ar,
-        typeFr: p.type_fr,
-        desc: p.description,
-        descAr: p.description_ar,
-        descFr: p.description_fr,
-        contractId: p.contract_id
-      }));
-    }
-    if (bks && bks.length > 0) {
-      store.bookings = bks.map(mapBookingFromDB);
-    }
+      if (pkgErr || teamErr || svcErr || partErr || bkErr) {
+        console.warn('Supabase query notices:', { pkgErr, teamErr, svcErr, partErr, bkErr });
+      }
 
-    store.isSupabaseConnected = true;
+      const allReadsClean = !pkgErr && !teamErr && !svcErr && !partErr && !bkErr;
+      const allTablesEmpty =
+        allReadsClean &&
+        (pkgs?.length ?? 0) === 0 &&
+        (team?.length ?? 0) === 0 &&
+        (svcs?.length ?? 0) === 0 &&
+        (parts?.length ?? 0) === 0 &&
+        (bks?.length ?? 0) === 0;
 
-    supabase
-      .channel('public:bookings')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, (payload) => {
-        if (payload.eventType === 'INSERT') {
-          const newBooking = mapBookingFromDB(payload.new);
-          if (!store.bookings.some(b => b.id === newBooking.id)) {
-            store.bookings.unshift(newBooking);
+      if (allTablesEmpty) {
+        const seeded = await seedEmptySupabaseDatabase();
+        if (seeded) {
+          store.packages = seeded.pkgs.map(mapPackageFromDB);
+          store.teamMembers = seeded.team.map(mapTeamFromDB);
+          store.partners = seeded.parts.map(mapPartnerFromDB);
+          store.bookings = seeded.bks.map(mapBookingFromDB);
+          if (seeded.svcs.length > 0) {
+            store.services = seeded.svcs.map(mapServiceFromDB);
           }
-        } else if (payload.eventType === 'UPDATE') {
-          const updated = mapBookingFromDB(payload.new);
-          const index = store.bookings.findIndex(b => b.id === updated.id);
-          if (index !== -1) {
-            store.bookings[index] = updated;
-          }
-        } else if (payload.eventType === 'DELETE') {
-          store.bookings = store.bookings.filter(b => b.id !== payload.old.id);
         }
-      })
-      .subscribe();
-  } catch (err: any) {
-    console.error('Failed initializing Supabase store:', err);
-    store.syncError = err.message || 'Database connection error';
-  } finally {
-    store.isLoading = false;
-  }
+      } else {
+        // Always treat Supabase as source of truth (even when a table has 0 rows)
+        if (!pkgErr && pkgs) {
+          store.packages = pkgs.map(mapPackageFromDB);
+        }
+        if (!teamErr && team) {
+          store.teamMembers = team.map(mapTeamFromDB);
+        }
+        if (!partErr && parts) {
+          store.partners = parts.map(mapPartnerFromDB);
+        }
+        if (!bkErr && bks) {
+          store.bookings = bks.map(mapBookingFromDB);
+        }
+        if (!svcErr && svcs && svcs.length > 0) {
+          store.services = svcs.map(mapServiceFromDB);
+        }
+      }
+
+      store.isSupabaseConnected = allReadsClean;
+      subscribeRealtime();
+    } catch (err: any) {
+      console.error('Failed initializing Supabase store:', err);
+      store.syncError = err.message || 'Database connection error';
+    } finally {
+      store.isLoading = false;
+    }
+  })();
+
+  return initPromise;
 }
 
 if (typeof window !== 'undefined') {
@@ -809,28 +1019,32 @@ if (typeof window !== 'undefined') {
 }
 
 // ==============================================================================
-// ACTIONS (Optimistic Local Update + Supabase Persist)
+// ACTIONS (Optimistic Local Update + Verified Supabase Persist)
 // ==============================================================================
 
 export const addProgram = async (pkg: Omit<RandonneeProgram, 'id'>) => {
   const maxId = store.packages.reduce((max, item) => (item.id > max ? item.id : max), 0);
+  const tempId = maxId + 1;
   const newPkg: RandonneeProgram = {
     ...pkg,
-    id: maxId + 1,
+    id: tempId,
     reviews: pkg.reviews || '1',
     rating: pkg.rating || '5.0'
   };
   store.packages.push(newPkg);
 
   if (supabase && isSupabaseConfigured()) {
-    try {
-      const dbPayload = mapPackageToDB(newPkg);
-      const { data } = await supabase.from('packages').insert(dbPayload).select().single();
-      if (data) {
-        newPkg.id = Number(data.id);
+    const dbPayload = mapPackageToDB(newPkg);
+    const { data, error } = await supabase.from('packages').insert(dbPayload).select().single();
+    if (error) {
+      console.error('Failed saving program to Supabase:', error);
+    } else if (data) {
+      const saved = mapPackageFromDB(data);
+      const idx = store.packages.findIndex(p => p.id === tempId);
+      if (idx !== -1) {
+        store.packages[idx] = saved;
       }
-    } catch (e) {
-      console.warn('Failed saving program to Supabase:', e);
+      return saved;
     }
   }
 
@@ -843,11 +1057,10 @@ export const updateProgram = async (id: number, updated: Partial<RandonneeProgra
     store.packages[index] = { ...store.packages[index], ...updated } as RandonneeProgram;
 
     if (supabase && isSupabaseConfigured()) {
-      try {
-        const current = store.packages[index];
-        await supabase.from('packages').update(mapPackageToDB(current)).eq('id', id);
-      } catch (e) {
-        console.warn('Failed updating program in Supabase:', e);
+      const current = store.packages[index];
+      const { error } = await supabase.from('packages').update(mapPackageToDB(current)).eq('id', id);
+      if (error) {
+        console.error('Failed updating program in Supabase:', error);
       }
     }
   }
@@ -857,10 +1070,9 @@ export const deleteProgram = async (id: number) => {
   store.packages = store.packages.filter(p => p.id !== id);
 
   if (supabase && isSupabaseConfigured()) {
-    try {
-      await supabase.from('packages').delete().eq('id', id);
-    } catch (e) {
-      console.warn('Failed deleting program from Supabase:', e);
+    const { error } = await supabase.from('packages').delete().eq('id', id);
+    if (error) {
+      console.error('Failed deleting program from Supabase:', error);
     }
   }
 };
@@ -881,10 +1093,10 @@ export const addBooking = async (booking: Omit<Booking, 'id' | 'createdAt' | 'st
   store.bookings.unshift(newBooking);
 
   if (supabase && isSupabaseConfigured()) {
-    try {
-      await supabase.from('bookings').insert(mapBookingToDB(newBooking));
-    } catch (e) {
-      console.warn('Failed saving booking to Supabase:', e);
+    const validIds = new Set(store.packages.map(p => p.id));
+    const { error } = await supabase.from('bookings').insert(mapBookingToDB(newBooking, validIds));
+    if (error) {
+      console.error('Failed saving booking to Supabase:', error);
     }
   }
 
@@ -897,10 +1109,12 @@ export const updateBookingStatus = async (id: string, status: Booking['status'])
     store.bookings[index].status = status;
 
     if (supabase && isSupabaseConfigured()) {
-      try {
-        await supabase.from('bookings').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
-      } catch (e) {
-        console.warn('Failed updating booking status in Supabase:', e);
+      const { error } = await supabase
+        .from('bookings')
+        .update({ status, updated_at: new Date().toISOString() })
+        .eq('id', id);
+      if (error) {
+        console.error('Failed updating booking status in Supabase:', error);
       }
     }
   }
@@ -910,10 +1124,9 @@ export const deleteBooking = async (id: string) => {
   store.bookings = store.bookings.filter(b => b.id !== id);
 
   if (supabase && isSupabaseConfigured()) {
-    try {
-      await supabase.from('bookings').delete().eq('id', id);
-    } catch (e) {
-      console.warn('Failed deleting booking from Supabase:', e);
+    const { error } = await supabase.from('bookings').delete().eq('id', id);
+    if (error) {
+      console.error('Failed deleting booking from Supabase:', error);
     }
   }
 };
@@ -927,10 +1140,9 @@ export const addTeamMember = async (member: Omit<TeamMember, 'id'>) => {
   store.teamMembers.push(newMember);
 
   if (supabase && isSupabaseConfigured()) {
-    try {
-      await supabase.from('team_members').insert(mapTeamToDB(newMember));
-    } catch (e) {
-      console.warn('Failed saving team member to Supabase:', e);
+    const { error } = await supabase.from('team_members').insert(mapTeamToDB(newMember));
+    if (error) {
+      console.error('Failed saving team member to Supabase:', error);
     }
   }
 
@@ -943,10 +1155,12 @@ export const updateTeamMember = async (id: string, updated: Partial<TeamMember>)
     store.teamMembers[index] = { ...store.teamMembers[index], ...updated };
 
     if (supabase && isSupabaseConfigured()) {
-      try {
-        await supabase.from('team_members').update(mapTeamToDB(store.teamMembers[index])).eq('id', id);
-      } catch (e) {
-        console.warn('Failed updating team member in Supabase:', e);
+      const { error } = await supabase
+        .from('team_members')
+        .update(mapTeamToDB(store.teamMembers[index]))
+        .eq('id', id);
+      if (error) {
+        console.error('Failed updating team member in Supabase:', error);
       }
     }
   }
@@ -956,10 +1170,9 @@ export const deleteTeamMember = async (id: string) => {
   store.teamMembers = store.teamMembers.filter(t => t.id !== id);
 
   if (supabase && isSupabaseConfigured()) {
-    try {
-      await supabase.from('team_members').delete().eq('id', id);
-    } catch (e) {
-      console.warn('Failed deleting team member from Supabase:', e);
+    const { error } = await supabase.from('team_members').delete().eq('id', id);
+    if (error) {
+      console.error('Failed deleting team member from Supabase:', error);
     }
   }
 };
@@ -976,23 +1189,9 @@ export const addPartner = async (partner: Omit<Partner, 'id' | 'initials'>) => {
   store.partners.push(newPartner);
 
   if (supabase && isSupabaseConfigured()) {
-    try {
-      await supabase.from('partners').insert({
-        id,
-        initials,
-        name: partner.name,
-        name_ar: partner.nameAr || null,
-        name_fr: partner.nameFr || null,
-        type: partner.type,
-        type_ar: partner.typeAr || null,
-        type_fr: partner.typeFr || null,
-        description: partner.desc,
-        description_ar: partner.descAr || null,
-        description_fr: partner.descFr || null,
-        contract_id: partner.contractId
-      });
-    } catch (e) {
-      console.warn('Failed saving partner to Supabase:', e);
+    const { error } = await supabase.from('partners').insert(mapPartnerToDB(newPartner));
+    if (error) {
+      console.error('Failed saving partner to Supabase:', error);
     }
   }
 
@@ -1009,8 +1208,9 @@ export const updatePartner = async (id: string, updated: Partial<Partner>) => {
     store.partners[index] = merged;
 
     if (supabase && isSupabaseConfigured()) {
-      try {
-        await supabase.from('partners').update({
+      const { error } = await supabase
+        .from('partners')
+        .update({
           initials: merged.initials,
           name: merged.name,
           name_ar: merged.nameAr || null,
@@ -1022,9 +1222,10 @@ export const updatePartner = async (id: string, updated: Partial<Partner>) => {
           description_ar: merged.descAr || null,
           description_fr: merged.descFr || null,
           contract_id: merged.contractId
-        }).eq('id', id);
-      } catch (e) {
-        console.warn('Failed updating partner in Supabase:', e);
+        })
+        .eq('id', id);
+      if (error) {
+        console.error('Failed updating partner in Supabase:', error);
       }
     }
   }
@@ -1034,10 +1235,9 @@ export const deletePartner = async (id: string) => {
   store.partners = store.partners.filter(p => p.id !== id);
 
   if (supabase && isSupabaseConfigured()) {
-    try {
-      await supabase.from('partners').delete().eq('id', id);
-    } catch (e) {
-      console.warn('Failed deleting partner from Supabase:', e);
+    const { error } = await supabase.from('partners').delete().eq('id', id);
+    if (error) {
+      console.error('Failed deleting partner from Supabase:', error);
     }
   }
 };

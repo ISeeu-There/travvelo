@@ -10,10 +10,13 @@ import {
   type RandonneeProgram
 } from '../../store';
 import ImageUpload from '../common/ImageUpload.vue';
+import ConfirmDeleteModal from '../common/ConfirmDeleteModal.vue';
 import imgDjurdjura from '../../assets/images/trek_djurdjura_1796738248943.webp';
 
 const showProgramForm = ref(false);
 const editingProgramId = ref<number | null>(null);
+const pendingDeleteProgram = ref<RandonneeProgram | null>(null);
+const isDeletingProgram = ref(false);
 
 const difficultyOptions: ProgramDifficulty[] = ['Easy', 'Moderate', 'Challenging', 'Expert'];
 
@@ -137,6 +140,21 @@ const submitProgram = async () => {
   }
 
   closeForm();
+};
+
+const requestDeleteProgram = (pkg: RandonneeProgram) => {
+  pendingDeleteProgram.value = pkg;
+};
+
+const confirmDeleteProgram = async () => {
+  if (!pendingDeleteProgram.value) return;
+  isDeletingProgram.value = true;
+  try {
+    await deleteProgram(pendingDeleteProgram.value.id);
+    pendingDeleteProgram.value = null;
+  } finally {
+    isDeletingProgram.value = false;
+  }
 };
 </script>
 
@@ -288,7 +306,7 @@ const submitProgram = async () => {
             <button type="button" @click="openEditForm(pkg)" class="dash-icon-pill">
               ✏️ Edit
             </button>
-            <button type="button" @click="deleteProgram(pkg.id)" class="dash-icon-pill dash-icon-pill--danger" title="Delete program">
+            <button type="button" @click="requestDeleteProgram(pkg)" class="dash-icon-pill dash-icon-pill--danger" title="Delete program">
               ✕
             </button>
           </div>
@@ -344,6 +362,16 @@ const submitProgram = async () => {
     <p v-if="store.packages.length === 0" class="pk-empty">
       No hiking programs configured yet.
     </p>
+
+    <ConfirmDeleteModal
+      :open="pendingDeleteProgram !== null"
+      title="Delete Program?"
+      :item-name="pendingDeleteProgram?.name"
+      message="Are you sure you want to delete this hiking program? It will be removed from Nos Programmes and Top Destinations."
+      :is-deleting="isDeletingProgram"
+      @cancel="pendingDeleteProgram = null"
+      @confirm="confirmDeleteProgram"
+    />
   </div>
 </template>
 

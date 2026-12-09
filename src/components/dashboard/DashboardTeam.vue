@@ -3,9 +3,12 @@ import { ref } from 'vue';
 import { store, addTeamMember, updateTeamMember, deleteTeamMember, type TeamMember } from '../../store';
 import { createGuideAvatarSvg } from '../../utils/imageOptimizer';
 import ImageUpload from '../common/ImageUpload.vue';
+import ConfirmDeleteModal from '../common/ConfirmDeleteModal.vue';
 
 const showTeamForm = ref(false);
 const editingMemberId = ref<string | null>(null);
+const pendingDeleteMember = ref<TeamMember | null>(null);
+const isDeletingMember = ref(false);
 
 const createEmptyForm = () => ({
   name: '',
@@ -90,6 +93,21 @@ const submitTeam = async () => {
   }
 
   closeForm();
+};
+
+const requestDeleteMember = (member: TeamMember) => {
+  pendingDeleteMember.value = member;
+};
+
+const confirmDeleteMember = async () => {
+  if (!pendingDeleteMember.value) return;
+  isDeletingMember.value = true;
+  try {
+    await deleteTeamMember(pendingDeleteMember.value.id);
+    pendingDeleteMember.value = null;
+  } finally {
+    isDeletingMember.value = false;
+  }
 };
 </script>
 
@@ -195,7 +213,7 @@ const submitTeam = async () => {
             <button type="button" @click="openEditForm(member)" class="dash-btn-edit-sm">
               ✏️ Edit
             </button>
-            <button type="button" @click="deleteTeamMember(member.id)" class="dash-btn-del-sm">
+            <button type="button" @click="requestDeleteMember(member)" class="dash-btn-del-sm" title="Delete team member">
               ✕
             </button>
           </div>
@@ -232,6 +250,16 @@ const submitTeam = async () => {
         </div>
       </div>
     </div>
+
+    <ConfirmDeleteModal
+      :open="pendingDeleteMember !== null"
+      title="Delete Team Member?"
+      :item-name="pendingDeleteMember?.name"
+      message="Are you sure you want to remove this guide from your team and the website?"
+      :is-deleting="isDeletingMember"
+      @cancel="pendingDeleteMember = null"
+      @confirm="confirmDeleteMember"
+    />
   </div>
 </template>
 

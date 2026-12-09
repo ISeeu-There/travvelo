@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { store, addPartner, updatePartner, deletePartner, type Partner } from '../../store';
+import ConfirmDeleteModal from '../common/ConfirmDeleteModal.vue';
 
 const showPartnerForm = ref(false);
 const editingPartnerId = ref<string | null>(null);
+const pendingDeletePartner = ref<Partner | null>(null);
+const isDeletingPartner = ref(false);
 
 const createEmptyPartner = () => ({
   name: '',
@@ -76,6 +79,21 @@ const submitPartner = async () => {
   }
 
   closeForm();
+};
+
+const requestDeletePartner = (partner: Partner) => {
+  pendingDeletePartner.value = partner;
+};
+
+const confirmDeletePartner = async () => {
+  if (!pendingDeletePartner.value) return;
+  isDeletingPartner.value = true;
+  try {
+    await deletePartner(pendingDeletePartner.value.id);
+    pendingDeletePartner.value = null;
+  } finally {
+    isDeletingPartner.value = false;
+  }
 };
 </script>
 
@@ -157,7 +175,7 @@ const submitPartner = async () => {
                 <button type="button" @click="openEditForm(partner)" class="dash-btn-edit-sm">
                   ✏️ Edit
                 </button>
-                <button type="button" @click="deletePartner(partner.id)" class="dash-btn-del-sm">
+                <button type="button" @click="requestDeletePartner(partner)" class="dash-btn-del-sm" title="Delete sponsor">
                   ✕
                 </button>
               </div>
@@ -187,6 +205,16 @@ const submitPartner = async () => {
     <p v-if="store.partners.length === 0" class="pk-empty">
       No sponsors configured yet.
     </p>
+
+    <ConfirmDeleteModal
+      :open="pendingDeletePartner !== null"
+      title="Delete Sponsor?"
+      :item-name="pendingDeletePartner?.name"
+      message="Are you sure you want to remove this sponsor from Nos Alliances & Partenaires?"
+      :is-deleting="isDeletingPartner"
+      @cancel="pendingDeletePartner = null"
+      @confirm="confirmDeletePartner"
+    />
   </div>
 </template>
 

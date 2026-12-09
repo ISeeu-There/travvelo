@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { store, updateBookingStatus, deleteBooking, type Booking } from '../../store';
+import ConfirmDeleteModal from '../common/ConfirmDeleteModal.vue';
 
 const searchQuery = ref('');
 const statusFilter = ref<'all' | Booking['status']>('all');
+const pendingDeleteBooking = ref<Booking | null>(null);
+const isDeletingBooking = ref(false);
 
 const filteredUsers = computed(() => {
   return store.bookings.filter((b) => {
@@ -29,6 +32,21 @@ const formatDate = (iso: string) => {
     });
   } catch {
     return iso;
+  }
+};
+
+const requestDeleteBooking = (booking: Booking) => {
+  pendingDeleteBooking.value = booking;
+};
+
+const confirmDeleteBooking = async () => {
+  if (!pendingDeleteBooking.value) return;
+  isDeletingBooking.value = true;
+  try {
+    await deleteBooking(pendingDeleteBooking.value.id);
+    pendingDeleteBooking.value = null;
+  } finally {
+    isDeletingBooking.value = false;
   }
 };
 </script>
@@ -163,7 +181,7 @@ const formatDate = (iso: string) => {
             </button>
             <button
               type="button"
-              @click="deleteBooking(user.id)"
+              @click="requestDeleteBooking(user)"
               class="bk-btn-delete"
             >
               Delete
@@ -176,6 +194,16 @@ const formatDate = (iso: string) => {
     <p v-if="filteredUsers.length === 0" class="bk-empty">
       No user applications match the current filter.
     </p>
+
+    <ConfirmDeleteModal
+      :open="pendingDeleteBooking !== null"
+      title="Delete Reservation?"
+      :item-name="pendingDeleteBooking ? `${pendingDeleteBooking.clientName} (#${pendingDeleteBooking.id})` : ''"
+      message="Are you sure you want to permanently delete this hiker reservation?"
+      :is-deleting="isDeletingBooking"
+      @cancel="pendingDeleteBooking = null"
+      @confirm="confirmDeleteBooking"
+    />
   </div>
 </template>
 
