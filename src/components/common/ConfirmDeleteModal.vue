@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, watch } from 'vue';
+import { useI18n } from '../../i18n';
+
+const { t, locale } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -12,11 +15,11 @@ const props = withDefaults(
     isDeleting?: boolean;
   }>(),
   {
-    title: 'Confirm Deletion',
+    title: '',
     itemName: '',
-    message: 'Are you sure you want to delete this item? This action cannot be undone.',
-    confirmText: 'Yes, Delete',
-    cancelText: 'Cancel',
+    message: '',
+    confirmText: '',
+    cancelText: '',
     isDeleting: false
   }
 );
@@ -62,7 +65,7 @@ onUnmounted(() => {
 <template>
   <Teleport to="body">
     <Transition name="cfm-fade">
-      <div v-if="open" class="cfm-backdrop" @click.self="handleCancel" role="dialog" aria-modal="true">
+      <div v-if="open" class="cfm-backdrop" @click.self="handleCancel" role="dialog" aria-modal="true" :dir="locale === 'ar' ? 'rtl' : 'ltr'">
         <div class="cfm-card">
           <div class="cfm-icon-wrap" aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -70,13 +73,13 @@ onUnmounted(() => {
             </svg>
           </div>
 
-          <h3 class="cfm-title">{{ title }}</h3>
+          <h3 class="cfm-title">{{ title || t('common.confirmDeletion') }}</h3>
 
           <div v-if="itemName" class="cfm-item-pill">
             {{ itemName }}
           </div>
 
-          <p class="cfm-message">{{ message }}</p>
+          <p class="cfm-message">{{ message || t('common.confirmDeleteMsg') }}</p>
 
           <div class="cfm-actions">
             <button
@@ -85,7 +88,7 @@ onUnmounted(() => {
               :disabled="isDeleting"
               @click="handleCancel"
             >
-              {{ cancelText }}
+              {{ cancelText || t('common.cancel') }}
             </button>
             <button
               type="button"
@@ -93,7 +96,7 @@ onUnmounted(() => {
               :disabled="isDeleting"
               @click="emit('confirm')"
             >
-              {{ isDeleting ? 'Deleting...' : confirmText }}
+              {{ isDeleting ? t('common.deleting') : (confirmText || t('common.yesDelete')) }}
             </button>
           </div>
         </div>

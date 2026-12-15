@@ -9,9 +9,18 @@ import {
   type ProgramDifficulty,
   type RandonneeProgram
 } from '../../store';
+import { useI18n } from '../../i18n';
 import ImageUpload from '../common/ImageUpload.vue';
 import ConfirmDeleteModal from '../common/ConfirmDeleteModal.vue';
 import imgDjurdjura from '../../assets/images/trek_djurdjura_1796738248943.webp';
+
+const { t, locale } = useI18n();
+
+const getLoc = (p: RandonneeProgram, field: 'name' | 'location' | 'duration') => {
+  if (locale.value === 'ar') return p[`${field}Ar`] || p[field];
+  if (locale.value === 'fr') return p[`${field}Fr`] || p[field];
+  return p[field];
+};
 
 const showProgramForm = ref(false);
 const editingProgramId = ref<number | null>(null);
@@ -162,52 +171,52 @@ const confirmDeleteProgram = async () => {
   <div class="pk-page animate-fade-in">
     <div class="pk-header">
       <div>
-        <h2 class="pk-title">Hiking Programs &amp; Memories</h2>
+        <h2 class="pk-title">{{ t('dashboard.packages.title') }}</h2>
         <p class="pk-subtitle">
-          Upload trail photos, set prices and difficulty, track how many hikers reserved, and choose where each program appears.
+          {{ t('dashboard.packages.subtitle') }}
         </p>
       </div>
       <button type="button" @click="openAddForm" class="pk-btn-primary">
-        <span>{{ showProgramForm && editingProgramId === null ? '✕ Close Form' : '+ Add Program' }}</span>
+        <span>{{ showProgramForm && editingProgramId === null ? `✕ ${t('common.closeForm')}` : t('dashboard.packages.addBtn') }}</span>
       </button>
     </div>
 
     <!-- Add / Edit Program Form -->
     <div v-if="showProgramForm" class="pk-form animate-slide-up">
       <h3 class="pk-form-title">
-        {{ editingProgramId !== null ? `Edit Program: ${form.name}` : 'Configure New Hiking Program' }}
+        {{ editingProgramId !== null ? `${t('dashboard.packages.editTitle')}: ${form.name}` : t('dashboard.packages.addTitle') }}
       </h3>
 
       <div class="pk-form-grid">
         <div>
-          <label class="pk-label">Program Name (EN) *</label>
+          <label class="pk-label">{{ t('dashboard.packages.nameEn') }}</label>
           <input v-model="form.name" placeholder="e.g. Djurdjura Ridge & Tikjda" class="premium-input pk-input" />
         </div>
         <div>
-          <label class="pk-label">Program Name (FR)</label>
+          <label class="pk-label">{{ t('dashboard.packages.nameFr') }}</label>
           <input v-model="form.nameFr" placeholder="ex. Crêtes du Djurdjura & Tikjda" class="premium-input pk-input" />
         </div>
         <div>
-          <label class="pk-label">Program Name (AR)</label>
+          <label class="pk-label">{{ t('dashboard.packages.nameAr') }}</label>
           <input v-model="form.nameAr" placeholder="مثال: قمة جرجرة وتيكجدة" class="premium-input pk-input pk-rtl" dir="rtl" />
         </div>
 
         <div>
-          <label class="pk-label">Price (DZD) *</label>
+          <label class="pk-label">{{ t('dashboard.packages.price') }}</label>
           <input v-model="form.priceVal" placeholder="e.g. 4,800 DZD" class="premium-input pk-input" />
         </div>
 
         <div>
-          <label class="pk-label">Difficulty Level *</label>
+          <label class="pk-label">{{ t('dashboard.packages.difficulty') }}</label>
           <select v-model="form.difficulty" class="premium-input pk-input pk-select">
             <option v-for="diff in difficultyOptions" :key="diff" :value="diff">
-              {{ diff }}
+              {{ t('programs.difficulty.' + diff) }}
             </option>
           </select>
         </div>
 
         <div>
-          <label class="pk-label">Location (EN / FR / AR)</label>
+          <label class="pk-label">{{ t('dashboard.packages.location') }}</label>
           <div class="pk-duration-grid">
             <input v-model="form.location" placeholder="Djurdjura, Kabylie" class="premium-input pk-input-sm" />
             <input v-model="form.locationFr" placeholder="Djurdjura, Kabylie" class="premium-input pk-input-sm" />
@@ -216,7 +225,7 @@ const confirmDeleteProgram = async () => {
         </div>
 
         <div>
-          <label class="pk-label">Elevation &amp; Distance</label>
+          <label class="pk-label">{{ t('dashboard.packages.elevDist') }}</label>
           <div class="fi-form-subgrid">
             <input v-model="form.elevation" placeholder="2,308 m" class="premium-input pk-input" />
             <input v-model="form.distanceKm" placeholder="14 km" class="premium-input pk-input" />
@@ -224,7 +233,7 @@ const confirmDeleteProgram = async () => {
         </div>
 
         <div>
-          <label class="pk-label">Duration (EN / FR / AR)</label>
+          <label class="pk-label">{{ t('dashboard.packages.duration') }}</label>
           <div class="pk-duration-grid">
             <input v-model="form.duration" placeholder="1 Day" class="premium-input pk-input-sm" />
             <input v-model="form.durationFr" placeholder="1 Journée" class="premium-input pk-input-sm" />
@@ -233,34 +242,34 @@ const confirmDeleteProgram = async () => {
         </div>
 
         <div class="pk-span-2">
-          <label class="pk-label">Trail Story / Memory Description (EN)</label>
+          <label class="pk-label">{{ t('dashboard.packages.descEn') }}</label>
           <textarea v-model="form.tagline" placeholder="Describe the hike & summit memories..." class="premium-input tm-textarea"></textarea>
         </div>
         <div>
-          <label class="pk-label">Description (FR)</label>
+          <label class="pk-label">{{ t('dashboard.packages.descFr') }}</label>
           <textarea v-model="form.taglineFr" placeholder="Description en français..." class="premium-input tm-textarea"></textarea>
         </div>
         <div>
-          <label class="pk-label">Description (AR)</label>
+          <label class="pk-label">{{ t('dashboard.packages.descAr') }}</label>
           <textarea v-model="form.taglineAr" placeholder="وصف المسار بالعربية..." class="premium-input tm-textarea pk-rtl" dir="rtl"></textarea>
         </div>
 
         <!-- Website Display Section Toggles -->
         <div class="pk-span-2">
-          <label class="pk-label">Website Display Sections</label>
+          <label class="pk-label">{{ t('dashboard.packages.displaySections') }}</label>
           <div class="dash-toggle-row">
             <label class="dash-toggle-card" :class="{ 'is-on': form.showInPrograms }">
               <div>
-                <strong class="toggle-title">🥾 Display in Nos Programmes</strong>
-                <span class="toggle-desc">Allows hikers to click and submit the reservation popup</span>
+                <strong class="toggle-title">{{ t('dashboard.packages.showProgramsTitle') }}</strong>
+                <span class="toggle-desc">{{ t('dashboard.packages.showProgramsDesc') }}</span>
               </div>
               <input type="checkbox" v-model="form.showInPrograms" class="toggle-checkbox" />
             </label>
 
             <label class="dash-toggle-card" :class="{ 'is-on': form.showInTopDestinations }">
               <div>
-                <strong class="toggle-title">📸 Display in Top Destinations (Memories)</strong>
-                <span class="toggle-desc">Showcases trail photo &amp; story as a community memory</span>
+                <strong class="toggle-title">{{ t('dashboard.packages.showMemoriesTitle') }}</strong>
+                <span class="toggle-desc">{{ t('dashboard.packages.showMemoriesDesc') }}</span>
               </div>
               <input type="checkbox" v-model="form.showInTopDestinations" class="toggle-checkbox" />
             </label>
@@ -270,18 +279,17 @@ const confirmDeleteProgram = async () => {
         <div class="pk-span-2">
           <ImageUpload
             v-model="form.image"
-            label="Program / Memory Image"
+            :label="t('dashboard.packages.imageLabel')"
             shape="rectangle"
             folder="packages"
-            placeholder="Drop trail photo here or click to browse"
           />
         </div>
       </div>
 
       <div class="pk-form-actions">
-        <button type="button" @click="closeForm" class="pk-btn-cancel">Cancel</button>
+        <button type="button" @click="closeForm" class="pk-btn-cancel">{{ t('common.cancel') }}</button>
         <button type="button" @click="submitProgram" class="pk-btn-submit">
-          {{ editingProgramId !== null ? 'Save Changes' : 'Create Program' }}
+          {{ editingProgramId !== null ? t('common.saveChanges') : t('dashboard.packages.createBtn') }}
         </button>
       </div>
     </div>
@@ -290,23 +298,23 @@ const confirmDeleteProgram = async () => {
     <div class="pk-list">
       <div v-for="pkg in store.packages" :key="pkg.id" class="pk-card group">
         <div class="pk-card-image">
-          <img :src="pkg.image" :alt="pkg.name" loading="lazy" decoding="async" class="pk-img group-hover:scale-105" />
+          <img :src="pkg.image" :alt="getLoc(pkg, 'name')" loading="lazy" decoding="async" class="pk-img group-hover:scale-105" />
           <div class="pk-img-overlay">
             <div class="prog-overlay-pills">
-              <span class="pk-duration-badge">{{ pkg.difficulty }}</span>
+              <span class="pk-duration-badge">{{ t('programs.difficulty.' + pkg.difficulty) }}</span>
               <span class="prog-reserved-badge">
-                🥾 {{ getProgramReservationCount(pkg.id) }} Reserved
+                🥾 {{ getProgramReservationCount(pkg.id) }} {{ t('dashboard.packages.reserved') }}
               </span>
             </div>
-            <h3 class="pk-card-name">{{ pkg.name }}</h3>
-            <p class="pk-card-name-ar">📍 {{ pkg.location }} · {{ pkg.duration }}</p>
+            <h3 class="pk-card-name">{{ getLoc(pkg, 'name') }}</h3>
+            <p class="pk-card-name-ar">📍 {{ getLoc(pkg, 'location') }} · {{ getLoc(pkg, 'duration') }}</p>
           </div>
 
           <div class="dash-card-top-actions">
             <button type="button" @click="openEditForm(pkg)" class="dash-icon-pill">
-              ✏️ Edit
+              ✏️ {{ t('common.edit') }}
             </button>
-            <button type="button" @click="requestDeleteProgram(pkg)" class="dash-icon-pill dash-icon-pill--danger" title="Delete program">
+            <button type="button" @click="requestDeleteProgram(pkg)" class="dash-icon-pill dash-icon-pill--danger" :title="t('common.delete')">
               ✕
             </button>
           </div>
@@ -317,8 +325,8 @@ const confirmDeleteProgram = async () => {
             <div class="pk-detail-row">
               <span class="pk-detail-icon">⛰️</span>
               <div>
-                <strong class="pk-detail-label">Trail Stats</strong>
-                <span class="pk-detail-sub">Elevation: {{ pkg.elevation }} · Distance: {{ pkg.distanceKm }}</span>
+                <strong class="pk-detail-label">{{ t('dashboard.packages.trailStats') }}</strong>
+                <span class="pk-detail-sub">{{ t('dashboard.packages.elevation') }}: {{ pkg.elevation }} · {{ t('dashboard.packages.distance') }}: {{ pkg.distanceKm }}</span>
               </div>
             </div>
 
@@ -327,19 +335,19 @@ const confirmDeleteProgram = async () => {
             <div class="pk-detail-row">
               <span class="pk-detail-icon">🌐</span>
               <div class="prog-placement-wrap">
-                <strong class="pk-detail-label">Visible On Website</strong>
+                <strong class="pk-detail-label">{{ t('dashboard.packages.visibleOnSite') }}</strong>
                 <div class="prog-placement-pills">
                   <span
                     class="placement-chip"
                     :class="pkg.showInPrograms ? 'placement-chip--active' : 'placement-chip--off'"
                   >
-                    {{ pkg.showInPrograms ? '✓ Nos Programmes' : 'Hidden in Programs' }}
+                    {{ pkg.showInPrograms ? t('dashboard.packages.shownInPrograms') : t('dashboard.packages.hiddenInPrograms') }}
                   </span>
                   <span
                     class="placement-chip"
                     :class="pkg.showInTopDestinations ? 'placement-chip--memory' : 'placement-chip--off'"
                   >
-                    {{ pkg.showInTopDestinations ? '📸 Top Destinations (Memory)' : 'Not in Memories' }}
+                    {{ pkg.showInTopDestinations ? t('dashboard.packages.inMemories') : t('dashboard.packages.notInMemories') }}
                   </span>
                 </div>
               </div>
@@ -348,11 +356,11 @@ const confirmDeleteProgram = async () => {
 
           <div class="pk-price-row">
             <div>
-              <span class="pk-price-label">Price Per Hiker</span>
+              <span class="pk-price-label">{{ t('dashboard.packages.pricePerHiker') }}</span>
               <strong class="pk-price-value">{{ pkg.priceVal }}</strong>
             </div>
             <span class="pk-vip-badge">
-              {{ getProgramReservationCount(pkg.id) }} Applied
+              {{ getProgramReservationCount(pkg.id) }} {{ t('dashboard.packages.applied') }}
             </span>
           </div>
         </div>
@@ -360,14 +368,14 @@ const confirmDeleteProgram = async () => {
     </div>
 
     <p v-if="store.packages.length === 0" class="pk-empty">
-      No hiking programs configured yet.
+      {{ t('dashboard.packages.empty') }}
     </p>
 
     <ConfirmDeleteModal
       :open="pendingDeleteProgram !== null"
-      title="Delete Program?"
-      :item-name="pendingDeleteProgram?.name"
-      message="Are you sure you want to delete this hiking program? It will be removed from Nos Programmes and Top Destinations."
+      :title="t('dashboard.packages.deleteTitle')"
+      :item-name="pendingDeleteProgram ? getLoc(pendingDeleteProgram, 'name') : ''"
+      :message="t('dashboard.packages.deleteMsg')"
       :is-deleting="isDeletingProgram"
       @cancel="pendingDeleteProgram = null"
       @confirm="confirmDeleteProgram"

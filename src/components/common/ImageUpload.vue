@@ -2,6 +2,9 @@
 import { ref, watch } from 'vue';
 import { uploadImageWithStats } from '../../supabase';
 import { formatBytes } from '../../utils/imageOptimizer';
+import { useI18n } from '../../i18n';
+
+const { t } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -13,10 +16,10 @@ const props = withDefaults(
     aspectRatio?: string;
   }>(),
   {
-    label: 'Upload Image',
+    label: '',
     shape: 'rectangle',
     folder: 'uploads',
-    placeholder: 'Drop image here or click to browse',
+    placeholder: '',
     aspectRatio: '16/9'
   }
 );
@@ -57,13 +60,13 @@ const handleDrop = async (event: DragEvent) => {
 
 const processFile = async (file: File) => {
   if (!file.type.startsWith('image/')) {
-    uploadError.value = 'Please select a valid image file (JPG, PNG, WebP).';
+    uploadError.value = t('upload.invalidFile');
     return;
   }
 
   // Size limit check (max 15MB raw — compressed to lightweight WebP before upload)
   if (file.size > 15 * 1024 * 1024) {
-    uploadError.value = 'Image size should be under 15MB.';
+    uploadError.value = t('upload.tooLarge');
     return;
   }
 
@@ -92,7 +95,7 @@ const processFile = async (file: File) => {
           : `${fmt} · ${formatBytes(result.optimizedBytes)}`
     };
   } catch (err: any) {
-    uploadError.value = err.message || 'Failed to process image';
+    uploadError.value = err.message || t('upload.failed');
   } finally {
     isUploading.value = false;
     if (fileInputRef.value) {
@@ -117,7 +120,7 @@ const applyManualUrl = () => {
   <div class="image-uploader-wrapper">
     <!-- Header with tab switch between file upload and direct link -->
     <div class="uploader-header">
-      <label class="uploader-label">{{ label }}</label>
+      <label class="uploader-label">{{ label || t('upload.defaultLabel') }}</label>
       <div class="mode-pills">
         <button
           type="button"
@@ -125,7 +128,7 @@ const applyManualUrl = () => {
           class="mode-btn"
           :class="{ active: inputMode === 'upload' }"
         >
-          📁 File Upload
+          📁 {{ t('upload.fileUpload') }}
         </button>
         <button
           type="button"
@@ -133,7 +136,7 @@ const applyManualUrl = () => {
           class="mode-btn"
           :class="{ active: inputMode === 'url' }"
         >
-          🔗 Image URL
+          🔗 {{ t('upload.imageUrl') }}
         </button>
       </div>
     </div>
@@ -154,18 +157,18 @@ const applyManualUrl = () => {
           <img :src="modelValue" alt="Uploaded Preview" class="preview-img" loading="lazy" decoding="async" />
           
           <div class="preview-overlay">
-            <button type="button" @click="triggerBrowse" class="action-btn change-btn" title="Change Image">
-              🔄 Replace
+            <button type="button" @click="triggerBrowse" class="action-btn change-btn" :title="t('upload.replace')">
+              🔄 {{ t('upload.replace') }}
             </button>
-            <button type="button" @click="removeImage" class="action-btn remove-btn" title="Remove Image">
-              ✕ Remove
+            <button type="button" @click="removeImage" class="action-btn remove-btn" :title="t('upload.remove')">
+              ✕ {{ t('upload.remove') }}
             </button>
           </div>
         </div>
         
         <div class="preview-info" v-if="shape === 'rectangle'">
           <span class="preview-success-badge">
-            ✓ {{ compressionStats ? compressionStats.label : 'Ready' }}
+            ✓ {{ compressionStats ? compressionStats.label : t('upload.ready') }}
           </span>
           <span class="preview-url-text">{{ modelValue }}</span>
         </div>
@@ -190,7 +193,7 @@ const applyManualUrl = () => {
       >
         <div v-if="isUploading" class="uploading-spinner-state">
           <div class="upload-spinner"></div>
-          <span class="upload-text">Optimizing &amp; Uploading...</span>
+          <span class="upload-text">{{ t('upload.optimizing') }}</span>
         </div>
 
         <div v-else class="dropzone-content">
@@ -200,8 +203,8 @@ const applyManualUrl = () => {
             </svg>
           </div>
           <div class="dropzone-text-group">
-            <span class="dropzone-title">Click to upload or drag &amp; drop</span>
-            <span class="dropzone-meta">PNG, JPG, WebP (auto-compressed · up to 15MB)</span>
+            <span class="dropzone-title">{{ t('upload.dropTitle') }}</span>
+            <span class="dropzone-meta">{{ t('upload.dropMeta') }}</span>
           </div>
         </div>
       </div>
@@ -217,12 +220,12 @@ const applyManualUrl = () => {
           class="url-input"
         />
         <button type="button" @click="applyManualUrl" class="url-apply-btn">
-          Apply
+          {{ t('upload.apply') }}
         </button>
       </div>
       <div v-if="manualUrl" class="url-mini-preview">
-        <img :src="manualUrl" alt="URL Preview" class="url-thumb" @error="uploadError = 'Invalid image URL'" />
-        <span class="url-preview-label">Preview</span>
+        <img :src="manualUrl" alt="URL Preview" class="url-thumb" @error="uploadError = t('upload.invalidUrl')" />
+        <span class="url-preview-label">{{ t('upload.preview') }}</span>
       </div>
     </div>
 

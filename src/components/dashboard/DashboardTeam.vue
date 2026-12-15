@@ -2,8 +2,23 @@
 import { ref } from 'vue';
 import { store, addTeamMember, updateTeamMember, deleteTeamMember, type TeamMember } from '../../store';
 import { createGuideAvatarSvg } from '../../utils/imageOptimizer';
+import { useI18n } from '../../i18n';
 import ImageUpload from '../common/ImageUpload.vue';
 import ConfirmDeleteModal from '../common/ConfirmDeleteModal.vue';
+
+const { t, locale } = useI18n();
+
+const getLocRole = (m: TeamMember) => {
+  if (locale.value === 'ar') return m.roleAr || m.role;
+  if (locale.value === 'fr') return m.roleFr || m.role;
+  return m.role;
+};
+
+const getLocBio = (m: TeamMember) => {
+  if (locale.value === 'ar') return m.bioAr || m.bio;
+  if (locale.value === 'fr') return m.bioFr || m.bio;
+  return m.bio;
+};
 
 const showTeamForm = ref(false);
 const editingMemberId = ref<string | null>(null);
@@ -115,53 +130,53 @@ const confirmDeleteMember = async () => {
   <div class="tm-page animate-fade-in">
     <div class="tm-header">
       <div>
-        <h2 class="tm-title">Our Team</h2>
-        <p class="tm-subtitle">Add, edit, or remove mountain guides and contact coordinates shown on the website.</p>
+        <h2 class="tm-title">{{ t('dashboard.team.title') }}</h2>
+        <p class="tm-subtitle">{{ t('dashboard.team.subtitle') }}</p>
       </div>
       <button type="button" @click="openAddForm" class="tm-btn-primary">
-        <span>{{ showTeamForm && !editingMemberId ? '✕ Close Form' : '+ Add Team Member' }}</span>
+        <span>{{ showTeamForm && !editingMemberId ? `✕ ${t('common.closeForm')}` : t('dashboard.team.addBtn') }}</span>
       </button>
     </div>
 
     <!-- Add / Edit Member Form -->
     <div v-if="showTeamForm" class="tm-form animate-slide-up">
       <h3 class="tm-form-title">
-        {{ editingMemberId ? `Edit Member: ${form.name}` : 'Add New Team Member' }}
+        {{ editingMemberId ? `${t('dashboard.team.editTitle')}: ${form.name}` : t('dashboard.team.addTitle') }}
       </h3>
 
       <div class="tm-form-grid">
         <div>
-          <label class="tm-label">Full Name *</label>
+          <label class="tm-label">{{ t('dashboard.team.fullName') }}</label>
           <input v-model="form.name" placeholder="e.g. Amine K." class="premium-input tm-input" />
         </div>
         <div>
-          <label class="tm-label">Role (EN) *</label>
+          <label class="tm-label">{{ t('dashboard.team.roleEn') }}</label>
           <input v-model="form.role" placeholder="Mountain Safety Lead" class="premium-input tm-input" />
         </div>
         <div>
-          <label class="tm-label">Role (FR)</label>
+          <label class="tm-label">{{ t('dashboard.team.roleFr') }}</label>
           <input v-model="form.roleFr" placeholder="Responsable Sécurité Montagne" class="premium-input tm-input" />
         </div>
         <div>
-          <label class="tm-label">Role (AR)</label>
+          <label class="tm-label">{{ t('dashboard.team.roleAr') }}</label>
           <input v-model="form.roleAr" placeholder="مسؤول السلامة الجبلية" class="premium-input tm-input tm-rtl" dir="rtl" />
         </div>
 
         <div>
-          <label class="tm-label">Direct Phone Number</label>
+          <label class="tm-label">{{ t('dashboard.team.phone') }}</label>
           <input v-model="form.phone" placeholder="+213 554 908 112" class="premium-input tm-input" dir="ltr" />
         </div>
         <div>
-          <label class="tm-label">Direct Email Address</label>
+          <label class="tm-label">{{ t('dashboard.team.email') }}</label>
           <input v-model="form.email" type="email" placeholder="amine@trevvelo-rando.com" class="premium-input tm-input" />
         </div>
 
         <div>
-          <label class="tm-label">Spoken Languages</label>
+          <label class="tm-label">{{ t('dashboard.team.languages') }}</label>
           <input v-model="form.languages" placeholder="Arabic, French, English" class="premium-input tm-input" />
         </div>
         <div>
-          <label class="tm-label">Experience &amp; Favorite Trail</label>
+          <label class="tm-label">{{ t('dashboard.team.expTrail') }}</label>
           <div class="fi-form-subgrid">
             <input v-model="form.experienceYears" placeholder="8 Years" class="premium-input tm-input" />
             <input v-model="form.favDest" placeholder="Djurdjura Peak" class="premium-input tm-input" />
@@ -169,38 +184,37 @@ const confirmDeleteMember = async () => {
         </div>
 
         <div>
-          <label class="tm-label">Summits &amp; Treks Led</label>
+          <label class="tm-label">{{ t('dashboard.team.summitsLed') }}</label>
           <input v-model.number="form.countriesVisited" type="number" min="0" class="premium-input tm-input" />
         </div>
 
         <div class="tm-span-2">
-          <label class="tm-label">Biography (EN)</label>
+          <label class="tm-label">{{ t('dashboard.team.bioEn') }}</label>
           <textarea v-model="form.bio" placeholder="Short biography..." class="premium-input tm-textarea"></textarea>
         </div>
         <div>
-          <label class="tm-label">Biography (FR)</label>
+          <label class="tm-label">{{ t('dashboard.team.bioFr') }}</label>
           <textarea v-model="form.bioFr" placeholder="Biographie courte en français..." class="premium-input tm-textarea"></textarea>
         </div>
         <div>
-          <label class="tm-label">Biography (AR)</label>
+          <label class="tm-label">{{ t('dashboard.team.bioAr') }}</label>
           <textarea v-model="form.bioAr" placeholder="نبذة قصيرة بالعربية..." class="premium-input tm-textarea tm-rtl" dir="rtl"></textarea>
         </div>
 
         <div class="tm-span-2">
           <ImageUpload
             v-model="form.image"
-            label="Member Photo"
+            :label="t('dashboard.team.memberPhoto')"
             shape="circle"
             folder="avatars"
-            placeholder="Drop member portrait here or browse"
           />
         </div>
       </div>
 
       <div class="tm-form-actions">
-        <button type="button" @click="closeForm" class="tm-btn-cancel">Cancel</button>
+        <button type="button" @click="closeForm" class="tm-btn-cancel">{{ t('common.cancel') }}</button>
         <button type="button" @click="submitTeam" class="tm-btn-submit">
-          {{ editingMemberId ? 'Save Changes' : 'Save Member' }}
+          {{ editingMemberId ? t('common.saveChanges') : t('dashboard.team.saveMember') }}
         </button>
       </div>
     </div>
@@ -211,9 +225,9 @@ const confirmDeleteMember = async () => {
         <div class="tm-card-top-bar">
           <div class="dash-inline-actions">
             <button type="button" @click="openEditForm(member)" class="dash-btn-edit-sm">
-              ✏️ Edit
+              ✏️ {{ t('common.edit') }}
             </button>
-            <button type="button" @click="requestDeleteMember(member)" class="dash-btn-del-sm" title="Delete team member">
+            <button type="button" @click="requestDeleteMember(member)" class="dash-btn-del-sm" :title="t('common.delete')">
               ✕
             </button>
           </div>
@@ -225,26 +239,26 @@ const confirmDeleteMember = async () => {
           </div>
           <div>
             <h3 class="tm-member-name">{{ member.name }}</h3>
-            <span class="tm-member-role">{{ member.role }}</span>
+            <span class="tm-member-role">{{ getLocRole(member) }}</span>
           </div>
-          <p class="tm-member-bio">{{ member.bio }}</p>
+          <p class="tm-member-bio">{{ getLocBio(member) }}</p>
         </div>
 
         <div class="tm-card-footer">
           <div class="tm-footer-row">
-            <span>Phone</span>
+            <span>{{ t('dashboard.team.phoneShort') }}</span>
             <strong class="tm-footer-value" dir="ltr">{{ member.phone }}</strong>
           </div>
           <div class="tm-footer-row">
-            <span>Email</span>
+            <span>{{ t('dashboard.team.emailShort') }}</span>
             <strong class="tm-footer-value tm-truncate">{{ member.email }}</strong>
           </div>
           <div class="tm-footer-row">
-            <span>Experience</span>
+            <span>{{ t('dashboard.team.experience') }}</span>
             <strong class="tm-footer-value">{{ member.experienceYears }}</strong>
           </div>
           <div class="tm-footer-row">
-            <span>Favorite Trail</span>
+            <span>{{ t('dashboard.team.favTrail') }}</span>
             <strong class="tm-footer-value tm-footer-value--gold tm-truncate">{{ member.favDest }}</strong>
           </div>
         </div>
@@ -253,9 +267,9 @@ const confirmDeleteMember = async () => {
 
     <ConfirmDeleteModal
       :open="pendingDeleteMember !== null"
-      title="Delete Team Member?"
+      :title="t('dashboard.team.deleteTitle')"
       :item-name="pendingDeleteMember?.name"
-      message="Are you sure you want to remove this guide from your team and the website?"
+      :message="t('dashboard.team.deleteMsg')"
       :is-deleting="isDeletingMember"
       @cancel="pendingDeleteMember = null"
       @confirm="confirmDeleteMember"

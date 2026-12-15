@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { store, getProgramReservationCount } from '../../store';
+import { store, getProgramReservationCount, type RandonneeProgram } from '../../store';
+import { useI18n } from '../../i18n';
+
+const { t, locale } = useI18n();
+
+const getLocName = (p: RandonneeProgram) => {
+  if (locale.value === 'ar') return p.nameAr || p.name;
+  if (locale.value === 'fr') return p.nameFr || p.name;
+  return p.name;
+};
 
 const emit = defineEmits<{
   (e: 'navigate', tab: 'overview' | 'users' | 'team' | 'programs' | 'sponsors'): void;
@@ -37,13 +46,13 @@ const programBreakdown = computed(() => {
       <div class="ov-stat-card group cursor-pointer" @click="emit('navigate', 'users')">
         <div class="ov-stat-accent ov-stat-accent--gold"></div>
         <div class="ov-stat-header">
-          <span class="ov-stat-label">Awaiting Confirmation</span>
-          <span class="ov-badge ov-badge--gold">Call Queue</span>
+          <span class="ov-stat-label">{{ t('dashboard.overview.awaitingTitle') }}</span>
+          <span class="ov-badge ov-badge--gold">{{ t('dashboard.overview.callQueue') }}</span>
         </div>
-        <h3 class="ov-stat-value">{{ pendingApplicants.length }} Hikers</h3>
+        <h3 class="ov-stat-value">{{ pendingApplicants.length }} {{ t('dashboard.overview.hikers') }}</h3>
         <p class="ov-stat-note">
           <span class="ov-pulse ov-pulse--gold"></span>
-          Users waiting for team phone confirmation →
+          {{ t('dashboard.overview.awaitingNote') }}
         </p>
       </div>
 
@@ -51,13 +60,13 @@ const programBreakdown = computed(() => {
       <div class="ov-stat-card group cursor-pointer" @click="emit('navigate', 'users')">
         <div class="ov-stat-accent ov-stat-accent--green"></div>
         <div class="ov-stat-header">
-          <span class="ov-stat-label">Confirmed Reservations</span>
-          <span class="ov-badge ov-badge--green">Ready</span>
+          <span class="ov-stat-label">{{ t('dashboard.overview.confirmedTitle') }}</span>
+          <span class="ov-badge ov-badge--green">{{ t('dashboard.overview.ready') }}</span>
         </div>
         <h3 class="ov-stat-value">{{ confirmedApplicants.length }} / {{ totalApplicants }}</h3>
         <p class="ov-stat-note">
           <span class="ov-pulse ov-pulse--green"></span>
-          Total confirmed &amp; completed applications
+          {{ t('dashboard.overview.confirmedNote') }}
         </p>
       </div>
 
@@ -65,12 +74,12 @@ const programBreakdown = computed(() => {
       <div class="ov-stat-card group cursor-pointer ov-span-profit" @click="emit('navigate', 'programs')">
         <div class="ov-stat-accent ov-stat-accent--gold"></div>
         <div class="ov-stat-header">
-          <span class="ov-stat-label">Trails &amp; Memories</span>
-          <span class="ov-badge ov-badge--gold">{{ store.packages.length }} Total</span>
+          <span class="ov-stat-label">{{ t('dashboard.overview.trailsTitle') }}</span>
+          <span class="ov-badge ov-badge--gold">{{ store.packages.length }} {{ t('dashboard.overview.total') }}</span>
         </div>
-        <h3 class="ov-stat-value">{{ activeProgramsCount }} Live · {{ memoryHighlightsCount }} Memories</h3>
+        <h3 class="ov-stat-value">{{ activeProgramsCount }} {{ t('dashboard.overview.live') }} · {{ memoryHighlightsCount }} {{ t('dashboard.overview.memories') }}</h3>
         <p class="ov-stat-note">
-          Manage prices, difficulty &amp; website sections →
+          {{ t('dashboard.overview.trailsNote') }}
         </p>
       </div>
     </div>
@@ -78,30 +87,30 @@ const programBreakdown = computed(() => {
     <!-- Program Demand Breakdown -->
     <div class="ov-ratio-card">
       <div class="ov-ratio-header">
-        <span>Reservations Per Program</span>
+        <span>{{ t('dashboard.overview.resPerProgram') }}</span>
         <button type="button" @click="emit('navigate', 'programs')" class="ov-link-btn">
-          Configure Programs →
+          {{ t('dashboard.overview.configurePrograms') }}
         </button>
       </div>
 
       <div v-if="programBreakdown.length > 0" class="ov-prog-list">
         <div v-for="prog in programBreakdown" :key="prog.id" class="ov-prog-row">
           <div class="ov-prog-info">
-            <img :src="prog.image" :alt="prog.name" loading="lazy" decoding="async" class="ov-prog-thumb" />
-            <div>
-              <strong class="ov-prog-name">{{ prog.name }}</strong>
+            <img :src="prog.image" :alt="getLocName(prog)" loading="lazy" decoding="async" class="ov-prog-thumb" />
+            <div class="min-w-0 flex-1">
+              <strong class="ov-prog-name">{{ getLocName(prog) }}</strong>
               <div class="ov-prog-tags">
-                <span class="ov-mini-tag">{{ prog.difficulty }}</span>
+                <span class="ov-mini-tag">{{ t('programs.difficulty.' + prog.difficulty) }}</span>
                 <span class="ov-mini-tag ov-mini-tag--amber">{{ prog.priceVal }}</span>
-                <span v-if="prog.showInPrograms" class="ov-mini-tag ov-mini-tag--green">Nos Programmes</span>
-                <span v-if="prog.showInTopDestinations" class="ov-mini-tag ov-mini-tag--sky">Top Destination</span>
+                <span v-if="prog.showInPrograms" class="ov-mini-tag ov-mini-tag--green">{{ t('dashboard.overview.nosProgrammes') }}</span>
+                <span v-if="prog.showInTopDestinations" class="ov-mini-tag ov-mini-tag--sky">{{ t('dashboard.overview.topDestination') }}</span>
               </div>
             </div>
           </div>
 
           <div class="ov-prog-bar-col">
             <div class="ov-prog-count-row">
-              <span class="ov-prog-count">{{ prog.reserved }} reserved</span>
+              <span class="ov-prog-count">{{ prog.reserved }} {{ t('dashboard.overview.reserved') }}</span>
             </div>
             <div class="ov-ratio-bar-track">
               <div class="ov-prog-bar-fill" :style="{ width: `${prog.reserved > 0 ? Math.max(12, prog.percent) : 0}%` }"></div>
@@ -110,7 +119,7 @@ const programBreakdown = computed(() => {
         </div>
       </div>
 
-      <p v-else class="ov-empty-inline">No hiking programs created yet.</p>
+      <p v-else class="ov-empty-inline">{{ t('dashboard.overview.noPrograms') }}</p>
     </div>
 
     <!-- Quick Snapshot Counters & Recent Users -->
@@ -118,9 +127,9 @@ const programBreakdown = computed(() => {
       <!-- Pending Users Preview -->
       <div class="ov-registry-card">
         <div class="ov-ratio-header">
-          <span>Recent Hikers To Contact</span>
+          <span>{{ t('dashboard.overview.recentHikers') }}</span>
           <button type="button" @click="emit('navigate', 'users')" class="ov-link-btn">
-            Open Users ({{ totalApplicants }}) →
+            {{ t('dashboard.overview.openUsers') }} ({{ totalApplicants }}) →
           </button>
         </div>
 
@@ -128,13 +137,13 @@ const programBreakdown = computed(() => {
           <div v-for="u in store.bookings.slice(0, 4)" :key="u.id" class="ov-recent-user-row">
             <div class="ov-recent-user-left">
               <div class="ov-mini-avatar">{{ u.clientName.charAt(0) }}</div>
-              <div>
+              <div class="ov-recent-user-meta">
                 <strong class="ov-recent-name">{{ u.clientName }}</strong>
                 <span class="ov-recent-sub">{{ u.packageName }} · {{ u.clientPhone }}</span>
               </div>
             </div>
             <span
-              class="bk-status-badge"
+              class="bk-status-badge shrink-0"
               :class="{
                 'bk-status--pending': u.status === 'pending',
                 'bk-status--approved': u.status === 'approved',
@@ -142,36 +151,36 @@ const programBreakdown = computed(() => {
                 'bk-status--cancelled': u.status === 'cancelled'
               }"
             >
-              {{ u.status }}
+              {{ t('dashboard.status.' + u.status) }}
             </span>
           </div>
         </div>
-        <p v-else class="ov-empty-inline">No hiker reservations yet.</p>
+        <p v-else class="ov-empty-inline">{{ t('dashboard.overview.noBookings') }}</p>
       </div>
 
       <!-- Team & Sponsors Snapshot -->
       <div class="ov-registry-card">
-        <h4 class="ov-registry-title">Agency Directory</h4>
+        <h4 class="ov-registry-title">{{ t('dashboard.overview.agencyDirectory') }}</h4>
         <div class="ov-dir-grid">
           <div class="ov-registry-item cursor-pointer" @click="emit('navigate', 'team')">
-            <span class="ov-registry-label">Our Team Guides</span>
+            <span class="ov-registry-label">{{ t('dashboard.overview.ourTeamGuides') }}</span>
             <strong class="ov-registry-value">{{ store.teamMembers.length }}</strong>
-            <span class="ov-dir-sub">Add, edit or remove guides</span>
+            <span class="ov-dir-sub">{{ t('dashboard.overview.teamSub') }}</span>
           </div>
           <div class="ov-registry-item cursor-pointer" @click="emit('navigate', 'sponsors')">
-            <span class="ov-registry-label">Sponsors &amp; Alliances</span>
+            <span class="ov-registry-label">{{ t('dashboard.overview.sponsorsAlliances') }}</span>
             <strong class="ov-registry-value">{{ store.partners.length }}</strong>
-            <span class="ov-dir-sub">Configure official partners</span>
+            <span class="ov-dir-sub">{{ t('dashboard.overview.sponsorsSub') }}</span>
           </div>
           <div class="ov-registry-item cursor-pointer" @click="emit('navigate', 'programs')">
-            <span class="ov-registry-label">Programs Shown</span>
+            <span class="ov-registry-label">{{ t('dashboard.overview.programsShown') }}</span>
             <strong class="ov-registry-value">{{ activeProgramsCount }}</strong>
-            <span class="ov-dir-sub">Listed in Nos Programmes</span>
+            <span class="ov-dir-sub">{{ t('dashboard.overview.programsShownSub') }}</span>
           </div>
           <div class="ov-registry-item cursor-pointer" @click="emit('navigate', 'programs')">
-            <span class="ov-registry-label">Top Memories</span>
+            <span class="ov-registry-label">{{ t('dashboard.overview.topMemories') }}</span>
             <strong class="ov-registry-value">{{ memoryHighlightsCount }}</strong>
-            <span class="ov-dir-sub">Shown in Top Destinations</span>
+            <span class="ov-dir-sub">{{ t('dashboard.overview.topMemoriesSub') }}</span>
           </div>
         </div>
       </div>
@@ -201,14 +210,15 @@ const programBreakdown = computed(() => {
 .ov-prog-list {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 
 .ov-prog-row {
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  padding: 12px 14px;
+  padding: 14px;
   border-radius: 20px;
   background: rgba(248, 246, 243, 0.65);
   border: 1px solid rgba(229, 224, 216, 0.7);
@@ -225,6 +235,8 @@ const programBreakdown = computed(() => {
   display: flex;
   align-items: center;
   gap: 0.85rem;
+  width: 100%;
+  min-width: 0;
 }
 
 .ov-prog-thumb {
@@ -297,12 +309,12 @@ const programBreakdown = computed(() => {
 
 .ov-bottom-split {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.5rem;
 }
 @media (min-width: 1024px) {
   .ov-bottom-split {
-    grid-template-columns: 1.15fr 1fr;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   }
 }
 
@@ -317,6 +329,9 @@ const programBreakdown = computed(() => {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   padding: 10px 14px;
   border-radius: 18px;
   background: rgba(248, 246, 243, 0.65);
@@ -327,7 +342,14 @@ const programBreakdown = computed(() => {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 1;
   min-width: 0;
+}
+
+.ov-recent-user-meta {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .ov-mini-avatar {
@@ -349,6 +371,9 @@ const programBreakdown = computed(() => {
   font-size: 13px;
   font-weight: 700;
   color: #1A1A1A;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ov-recent-sub {
@@ -362,7 +387,7 @@ const programBreakdown = computed(() => {
 
 .ov-dir-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.85rem;
 }
 
@@ -371,6 +396,7 @@ const programBreakdown = computed(() => {
   font-size: 10px;
   color: #64748b;
   margin-top: 4px;
+  word-break: break-word;
 }
 
 .ov-empty-inline {

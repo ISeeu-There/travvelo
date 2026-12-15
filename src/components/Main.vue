@@ -16,6 +16,7 @@ import Dashboard from "./Dashboard.vue";
 const { locale, setLocale, t } = useI18n();
 
 const currentView = ref<'website' | 'programs' | 'dashboard'>('website');
+const isAdminDrawerOpen = ref(false);
 
 // Active Card state for expansion
 const activeCard = ref<{
@@ -172,12 +173,33 @@ onUnmounted(() => {
     <!-- Floating Active Premium Navigation bar -->
     <header class="floating-navbar" :class="{ 'navbar-hidden': !navbarVisible }">
       <div class="navbar-wrapper">
+        <!-- Mobile Menu button (only on mobile in Admin view) -->
+        <button
+          v-if="currentView === 'dashboard'"
+          type="button"
+          class="nav-admin-menu-btn"
+          :aria-expanded="isAdminDrawerOpen"
+          :aria-label="t('dashboard.menu')"
+          @click="isAdminDrawerOpen = !isAdminDrawerOpen"
+        >
+          <svg v-if="!isAdminDrawerOpen" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+          <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+          <span>{{ t('dashboard.menu') }}</span>
+        </button>
+
+        <!-- Single Brand Logo & Name -->
         <button
           type="button"
-          @click="currentView = 'website'"
-          class="navbar-brand-group cursor-pointer bg-transparent border-none p-0 text-left"
+          @click="currentView = 'website'; isAdminDrawerOpen = false"
+          class="navbar-brand-group cursor-pointer bg-transparent border-none p-0 text-left shrink-0"
         >
-          <!-- High-quality self-drawing line-drawing brand mark with SVG dash-array -->
           <svg class="brand-logo" viewBox="0 0 50 50">
             <path class="logo-path" d="M15 15 L25 35 L35 15" stroke="#F5A623" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
             <path class="logo-path-accent" d="M10 22 L25 40 L40 22" stroke="#E8951A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.7"/>
@@ -186,8 +208,8 @@ onUnmounted(() => {
         </button>
 
         <div class="nav-right-group">
-          <!-- Premium pills language switcher -->
-          <div dir="ltr" class="lang-switcher">
+          <!-- Language switcher on public website / programs only (moved to sidebar in Admin) -->
+          <div v-if="currentView !== 'dashboard'" dir="ltr" class="lang-switcher">
             <button 
               @click="setLocale('en')" 
               :class="{ active: locale === 'en' }"
@@ -215,16 +237,16 @@ onUnmounted(() => {
             <button
               v-if="currentView === 'programs'"
               @click="currentView = 'website'"
-              class="px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 border border-[#E5E0D8] bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer"
+              class="px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 border border-[#E5E0D8] bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer whitespace-nowrap shrink-0"
             >
               ← {{ t('programs.backHome') }}
             </button>
             <button 
-              @click="currentView = currentView === 'dashboard' ? 'website' : 'dashboard'"
-              class="px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 border cursor-pointer"
+              @click="currentView = currentView === 'dashboard' ? 'website' : 'dashboard'; isAdminDrawerOpen = false"
+              class="px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 border cursor-pointer whitespace-nowrap shrink-0"
               :class="currentView === 'dashboard' ? 'bg-amber-400 border-amber-400 text-slate-900 hover:bg-amber-500' : 'border-[#E5E0D8] bg-slate-100 hover:bg-slate-200 text-slate-800'"
             >
-              {{ currentView === 'dashboard' ? '🌐 Website' : '🔑 Admin' }}
+              {{ currentView === 'dashboard' ? `🌐 ${t('nav.website')}` : `🔑 ${t('nav.admin')}` }}
             </button>
             <a href="#contact" @click="smoothScrollTo('contact', $event)" class="nav-premium-btn nav-consult-desktop" v-if="currentView === 'website'">
               {{ t('nav.consult') }}
@@ -271,7 +293,7 @@ onUnmounted(() => {
     <AllProgramsView v-else-if="currentView === 'programs'" />
 
     <div v-else class="dashboard-shell-wrap">
-      <Dashboard class="flex-1 min-h-0" />
+      <Dashboard v-model:drawer-open="isAdminDrawerOpen" class="flex-1 min-h-0" />
     </div>
 
     <!-- Animated Sponsors/Partners Section -->
@@ -316,6 +338,34 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.nav-admin-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, #F5A623, #E8951A);
+  color: #1A1A1A;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 4px 12px rgba(245, 166, 35, 0.25);
+  transition: transform 0.18s ease;
+  flex-shrink: 0;
+}
+
+.nav-admin-menu-btn:active {
+  transform: scale(0.96);
+}
+
+@media (min-width: 1024px) {
+  .nav-admin-menu-btn {
+    display: none;
+  }
 }
 
 .brand-logo {
@@ -421,12 +471,18 @@ onUnmounted(() => {
 .dashboard-shell-wrap {
   width: 100%;
   min-height: 100vh;
-  padding: 108px 16px 24px;
+  padding: 80px 8px 24px;
   display: flex;
   flex-direction: column;
 }
 
 @media (min-width: 768px) {
+  .dashboard-shell-wrap {
+    padding: 112px 24px 24px;
+  }
+}
+
+@media (min-width: 1024px) {
   .dashboard-shell-wrap {
     padding: 116px 40px 24px;
   }
