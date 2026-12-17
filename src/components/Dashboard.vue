@@ -95,12 +95,20 @@ watch(isDrawerOpen, (open) => {
   }
 });
 
+const handleResize = () => {
+  if (typeof window !== 'undefined' && window.innerWidth >= 1024 && isDrawerOpen.value) {
+    isDrawerOpen.value = false;
+  }
+};
+
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown);
+  window.addEventListener('resize', handleResize);
 });
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown);
+  window.removeEventListener('resize', handleResize);
   if (typeof document !== 'undefined') {
     document.body.style.overflow = '';
   }
@@ -357,6 +365,12 @@ onUnmounted(() => {
   gap: 10px;
 }
 
+@media (min-width: 1024px) {
+  .dash-mobile-topbar {
+    display: none;
+  }
+}
+
 .dash-mobile-menu-trigger {
   display: inline-flex;
   align-items: center;
@@ -424,6 +438,7 @@ onUnmounted(() => {
 
 /* Desktop Full-Height Sidebar */
 .dash-sidebar {
+  display: none;
   width: 252px;
   height: 100%;
   background: #ffffff;
@@ -432,6 +447,13 @@ onUnmounted(() => {
   gap: 20px;
   overflow-y: auto;
   overflow-x: hidden;
+}
+
+@media (min-width: 1024px) {
+  .dash-sidebar {
+    display: flex;
+    flex-direction: column;
+  }
 }
 
 .dash-sidebar-brand {
@@ -709,6 +731,12 @@ onUnmounted(() => {
   backdrop-filter: blur(6px);
   display: flex;
   justify-content: flex-start;
+}
+
+@media (min-width: 1024px) {
+  .dash-drawer-backdrop {
+    display: none;
+  }
 }
 
 .dash-drawer {

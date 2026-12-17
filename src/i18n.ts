@@ -675,7 +675,7 @@ const translations: Record<Locale, Record<string, any>> = {
         live: 'Actifs',
         memories: 'Souvenirs',
         trailsNote: 'Gérer vos tarifs & sections',
-        resPerProgram: 'Réservations récentes',
+        resPerProgram: 'Programmes & Réservations',
         configurePrograms: 'Voir tout',
         nosProgrammes: 'Nos Programmes',
         topDestination: 'Top Destination',

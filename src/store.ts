@@ -534,12 +534,68 @@ function resolveProgramImage(rawImage?: string, titleOrId?: string | number): st
   return img && !img.startsWith('/assets/') && !img.startsWith('/src/') ? img : imgDjurdjura;
 }
 
+function getProgramSignature(p: Pick<RandonneeProgram, 'name' | 'priceVal' | 'location'>): string {
+  return [
+    (p.name || '').trim().toLowerCase(),
+    (p.priceVal || '').trim().toLowerCase(),
+    (p.location || '').trim().toLowerCase()
+  ].join('|');
+}
+
+function deduplicatePackages(
+  list: RandonneeProgram[],
+  bookings: Booking[] = []
+): { unique: RandonneeProgram[]; duplicateIds: number[] } {
+  const bookedCounts = new Map<number, number>();
+  for (const b of bookings) {
+    if (b.status !== 'cancelled') {
+      bookedCounts.set(b.packageId, (bookedCounts.get(b.packageId) || 0) + 1);
+    }
+  }
+
+  const bySignature = new Map<string, RandonneeProgram[]>();
+  for (const item of list) {
+    const sig = getProgramSignature(item);
+    const group = bySignature.get(sig);
+    if (group) {
+      group.push(item);
+    } else {
+      bySignature.set(sig, [item]);
+    }
+  }
+
+  const unique: RandonneeProgram[] = [];
+  const duplicateIds: number[] = [];
+
+  for (const group of bySignature.values()) {
+    if (group.length === 1) {
+      unique.push(group[0]);
+      continue;
+    }
+    const sorted = [...group].sort((a, b) => {
+      const aCount = bookedCounts.get(a.id) || 0;
+      const bCount = bookedCounts.get(b.id) || 0;
+      if (bCount !== aCount) return bCount - aCount;
+      return a.id - b.id;
+    });
+    unique.push(sorted[0]);
+    for (let i = 1; i < sorted.length; i++) {
+      duplicateIds.push(sorted[i].id);
+    }
+  }
+
+  unique.sort((a, b) => a.id - b.id);
+  return { unique, duplicateIds };
+}
+
+const cachedPackages = getStored<RandonneeProgram[]>('rnd_packages_v1', initialPackages).map((p) => ({
+  ...p,
+  image: resolveProgramImage(p.image, `${p.name} ${p.id}`)
+}));
+
 // Reactive store properties (namespaced rnd_v1 so main branch Umrah storage never collides)
 export const store = reactive({
-  packages: getStored<RandonneeProgram[]>('rnd_packages_v1', initialPackages).map((p) => ({
-    ...p,
-    image: resolveProgramImage(p.image, `${p.name} ${p.id}`)
-  })),
+  packages: deduplicatePackages(cachedPackages).unique,
   bookings: isSupabaseConfigured() ? ([] as Booking[]) : getStored<Booking[]>('rnd_bookings_v1', initialBookings),
   programReservationCounts: {} as Record<number, number>,
   destinations: getStored<Destination[]>('rnd_destinations_v1', []),
@@ -790,6 +846,14 @@ let bookingsChannel: ReturnType<NonNullable<typeof supabase>['channel']> | null 
 async function seedEmptySupabaseDatabase() {
   if (!supabase) return null;
 
+  // Double-check row count before seeding so concurrent runs never duplicate rows
+  const { count: existingCount } = await supabase
+    .from('packages')
+    .select('id', { count: 'exact', head: true });
+  if ((existingCount ?? 0) > 0) {
+    return null;
+  }
+
   // 1. Seed packages first so PostgreSQL generates BIGSERIAL IDs for foreign keys
   const { data: insertedPkgs, error: insPkgErr } = await supabase
     .from('packages')
@@ -1019,10 +1083,12 @@ export async function initializeStore() {
         (svcs?.length ?? 0) === 0 &&
         (parts?.length ?? 0) === 0;
 
+      let duplicatePkgIdsToClean: number[] = [];
+
       if (allPublicTablesEmpty && sessionData?.session) {
         const seeded = await seedEmptySupabaseDatabase();
         if (seeded) {
-          store.packages = seeded.pkgs.map(mapPackageFromDB);
+          store.packages = deduplicatePackages(seeded.pkgs.map(mapPackageFromDB)).unique;
           store.teamMembers = seeded.team.map(mapTeamFromDB);
           store.partners = seeded.parts.map(mapPartnerFromDB);
           if (seeded.svcs.length > 0) {
@@ -1032,7 +1098,10 @@ export async function initializeStore() {
       } else {
         // Always treat Supabase as source of truth (even when a table has 0 rows)
         if (!pkgErr && pkgs) {
-          store.packages = pkgs.map(mapPackageFromDB);
+          const mappedPkgs = pkgs.map(mapPackageFromDB);
+          const { unique, duplicateIds } = deduplicatePackages(mappedPkgs);
+          store.packages = unique;
+          duplicatePkgIdsToClean = duplicateIds;
         }
         if (!teamErr && team) {
           store.teamMembers = team.map(mapTeamFromDB);
@@ -1050,6 +1119,19 @@ export async function initializeStore() {
 
       if (sessionData?.session) {
         await loadAdminBookings();
+
+        // Re-evaluate duplicate seeded packages using loaded bookings and safely prune unreferenced duplicates
+        if (!pkgErr && pkgs && duplicatePkgIdsToClean.length > 0) {
+          const mappedPkgs = pkgs.map(mapPackageFromDB);
+          const { unique, duplicateIds } = deduplicatePackages(mappedPkgs, store.bookings);
+          store.packages = unique;
+          const unreferencedDupIds = duplicateIds.filter(
+            dupId => !store.bookings.some(b => b.packageId === dupId)
+          );
+          if (unreferencedDupIds.length > 0) {
+            await supabase.from('packages').delete().in('id', unreferencedDupIds);
+          }
+        }
       } else {
         clearPrivateBookings();
         await loadPublicBookingCounts();
