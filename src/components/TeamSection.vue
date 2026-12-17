@@ -6,6 +6,7 @@ import { createGuideAvatarSvg } from '../utils/imageOptimizer';
 
 const { t, locale } = useI18n();
 const openCard = inject<(type: string, data: any, event: MouseEvent) => void>('openCard');
+const openAllTeam = inject<() => void>('openAllTeam');
 
 const translatedMembers = computed(() => {
   return store.teamMembers.map((m: TeamMember) => ({
@@ -15,9 +16,19 @@ const translatedMembers = computed(() => {
   }));
 });
 
+// Keep Bento tile strictly capped at 5 members (1 lead + 4 subgrid cards) so it never clips or scrolls;
+// clicking the title or "View All" opens the full AllTeamView directory.
+const previewSubMembers = computed(() => translatedMembers.value.slice(1, 5));
+
 const handleCardClick = (member: any, event: MouseEvent) => {
   if (openCard) {
     openCard('team', member, event);
+  }
+};
+
+const handleViewAll = () => {
+  if (openAllTeam) {
+    openAllTeam();
   }
 };
 
@@ -31,17 +42,28 @@ const handleImgError = (event: Event, name?: string) => {
 
 <template>
   <section class="team" id="team">
-    <div class="team__header">
-      <div class="team__title-wrapper">
+    <div class="team__header team-header-row">
+      <button
+        type="button"
+        @click="handleViewAll"
+        class="team__title-wrapper team-title-trigger"
+        :title="t('programs.viewAll')"
+      >
         <h2 class="team__title">{{ t('team.title1') }}<br><span class="highlight-circle">{{ t('team.title2') }}</span></h2>
         <svg class="team__plane-path" viewBox="0 0 100 50" fill="none">
           <path d="M5 45 C 20 10, 60 10, 85 20" stroke="#1A1A1A" stroke-width="1.5" stroke-dasharray="4 3"/>
           <path d="M85 20 L 78 15 M 85 20 L 80 27" stroke="#1A1A1A" stroke-width="1.5"/>
         </svg>
-      </div>
-      <p class="team__subtitle">
-        {{ t('team.subtitle') }}
-      </p>
+      </button>
+
+      <button
+        type="button"
+        @click="handleViewAll"
+        class="team-view-all-pill"
+      >
+        <span>{{ t('programs.viewAll') }} ({{ translatedMembers.length }})</span>
+        <span>→</span>
+      </button>
     </div>
 
     <div class="team__grid" v-if="translatedMembers.length > 0">
@@ -60,10 +82,10 @@ const handleImgError = (event: Event, name?: string) => {
         </div>
       </div>
 
-      <!-- Grid for remaining team members -->
-      <div class="team__subgrid" v-if="translatedMembers.length > 1">
+      <!-- Grid for remaining team members (capped at 4 in Bento tile) -->
+      <div class="team__subgrid" v-if="previewSubMembers.length > 0">
         <div
-          v-for="(m, idx) in translatedMembers.slice(1)"
+          v-for="(m, idx) in previewSubMembers"
           :key="m.id"
           :class="idx % 2 === 0 ? 'float-ambient-2' : 'float-ambient-1'"
           class="team-card cursor-pointer group"
@@ -84,3 +106,43 @@ const handleImgError = (event: Event, name?: string) => {
     </div>
   </section>
 </template>
+
+<style scoped>
+.team-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.team-title-trigger {
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: start;
+  cursor: pointer;
+}
+
+.team-view-all-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, #F5A623, #E8951A);
+  color: #1A1A1A;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  box-shadow: 0 4px 12px rgba(245, 166, 35, 0.25);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.team-view-all-pill:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(245, 166, 35, 0.35);
+}
+</style>

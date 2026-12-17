@@ -111,7 +111,9 @@
   margin-top: 9px;
   margin-left: 9px;
   border-radius: var(--radius);
+  background: var(--color-white);
   overflow: hidden;
+  isolation: isolate;
   grid-column: span 2 / span 2;
   grid-row: span 3 / span 3;
   position: relative;
@@ -217,28 +219,50 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 16px 20px;
+  padding: 14px 18px;
   background: var(--color-white);
+  overflow: hidden;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.team--scrollable {
   overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.team::-webkit-scrollbar,
+.team::-webkit-scrollbar-corner,
+.team::-webkit-resizer {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
 }
 
 .team__header {
-  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
 }
 
 .team__title-wrapper {
   position: relative;
   display: inline-block;
+  flex-shrink: 0;
 }
 
 .team__title {
   font-family: var(--font-sans);
-  font-size: 2.1rem;
+  font-size: 1.75rem;
   font-weight: 800;
   letter-spacing: -0.025em;
-  line-height: 1.1;
+  line-height: 1.08;
   color: var(--color-dark);
-  margin-bottom: 8px;
+  margin-bottom: 0;
 }
 
 .highlight-circle {
@@ -259,26 +283,27 @@
 
 .team__plane-path {
   position: absolute;
-  top: -10px;
-  right: -55px;
-  width: 50px;
-  height: 35px;
+  top: -8px;
+  right: -46px;
+  width: 44px;
+  height: 30px;
   opacity: 0.7;
 }
 
 .team__subtitle {
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   color: var(--color-text-light);
-  max-width: 200px;
-  line-height: 1.4;
+  max-width: 215px;
+  line-height: 1.35;
 }
 
 /* Team Grid Layout */
 .team__grid {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   flex: 1;
+  min-height: 0;
 }
 
 .team-card {
@@ -338,7 +363,8 @@
 
 /* CEO features larger portrait card */
 .team-card--ceo {
-  height: 170px;
+  height: 138px;
+  flex-shrink: 0;
 }
 
 .team-card--ceo .team-card__img {
@@ -349,11 +375,15 @@
 .team__subgrid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: minmax(94px, 1fr);
   gap: 8px;
+  flex: 1;
+  min-height: 0;
 }
 
 .team__subgrid .team-card {
-  height: 120px;
+  height: 100%;
+  min-height: 94px;
 }
 
 /* Quote Banner */
@@ -1390,6 +1420,13 @@
     padding:18px;
 }
 
+.team__header{
+    flex-direction:row;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:10px;
+}
+
 .team__subgrid{
     grid-template-columns:1fr;
 }
@@ -1480,11 +1517,11 @@
 /* Hover transitions on main bento children */
 .parent > div {
   transition: transform var(--transition-slow), box-shadow var(--transition-slow), filter 0.4s;
-  will-change: transform, box-shadow, filter;
+  backface-visibility: hidden;
 }
 
 .parent > div:hover {
-  transform: translateY(-4px) scale(1.01);
+  transform: translateY(-4px);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
   z-index: 10;
 }

@@ -10,23 +10,26 @@ import ContactSection from "./ContactSection.vue";
 import SponsorsSection from "./SponsorsSection.vue";
 import ExpandedCardModal from "./ExpandedCardModal.vue";
 import AllProgramsView from "./AllProgramsView.vue";
+import AllTeamView from "./AllTeamView.vue";
 import { useI18n } from "../i18n";
 import { authState, initAuth } from "../auth";
 import Dashboard from "./Dashboard.vue";
 import AdminLogin from "./AdminLogin.vue";
 
-type AppView = 'website' | 'programs' | 'dashboard';
+type AppView = 'website' | 'programs' | 'team' | 'dashboard';
 
 const getViewFromPath = (pathname: string): AppView => {
   const normalized = pathname.replace(/\/+$/, '') || '/';
   if (normalized === '/admin' || normalized.startsWith('/admin/')) return 'dashboard';
   if (normalized === '/programs' || normalized.startsWith('/programs/')) return 'programs';
+  if (normalized === '/team' || normalized.startsWith('/team/')) return 'team';
   return 'website';
 };
 
 const getPathFromView = (view: AppView): string => {
   if (view === 'dashboard') return '/admin';
   if (view === 'programs') return '/programs';
+  if (view === 'team') return '/team';
   return '/';
 };
 
@@ -79,6 +82,12 @@ const openAllPrograms = () => {
   navigateTo('programs');
 };
 provide('openAllPrograms', openAllPrograms);
+
+const openAllTeam = () => {
+  activeCard.value = null;
+  navigateTo('team');
+};
+provide('openAllTeam', openAllTeam);
 
 // Spotlight tracking coordinates
 const mouseX = ref(0);
@@ -281,7 +290,7 @@ onUnmounted(() => {
 
           <div class="nav-cta-wrap flex items-center gap-2">
             <button
-              v-if="currentView === 'programs'"
+              v-if="currentView === 'programs' || currentView === 'team'"
               @click="navigateTo('website')"
               class="px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 border border-[#E5E0D8] bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer whitespace-nowrap shrink-0"
             >
@@ -338,6 +347,8 @@ onUnmounted(() => {
 
     <AllProgramsView v-else-if="currentView === 'programs'" />
 
+    <AllTeamView v-else-if="currentView === 'team'" />
+
     <div v-else :class="authState.user ? 'dashboard-shell-wrap dashboard-shell-wrap--full' : 'dashboard-shell-wrap'">
       <div v-if="authState.isLoading" class="flex-1 flex items-center justify-center py-20">
         <div class="flex flex-col items-center gap-3 text-slate-500">
@@ -350,7 +361,7 @@ onUnmounted(() => {
     </div>
 
     <!-- Animated Sponsors/Partners Section -->
-    <SponsorsSection v-if="currentView === 'website' || currentView === 'programs'" />
+    <SponsorsSection v-if="currentView === 'website' || currentView === 'programs' || currentView === 'team'" />
 
     <!-- Fullscreen GSAP Expansion Overlay detailed pages -->
     <ExpandedCardModal :activeCard="activeCard" @close="closeCard" />
