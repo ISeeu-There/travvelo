@@ -540,7 +540,8 @@ export const store = reactive({
     ...p,
     image: resolveProgramImage(p.image, `${p.name} ${p.id}`)
   })),
-  bookings: getStored<Booking[]>('rnd_bookings_v1', initialBookings),
+  bookings: isSupabaseConfigured() ? ([] as Booking[]) : getStored<Booking[]>('rnd_bookings_v1', initialBookings),
+  programReservationCounts: {} as Record<number, number>,
   destinations: getStored<Destination[]>('rnd_destinations_v1', []),
   teamMembers: getStored<TeamMember[]>('rnd_team_v1', initialTeam).map((m) => ({
     ...m,
@@ -560,7 +561,9 @@ watch(() => store.packages, (val) => {
 }, { deep: true });
 
 watch(() => store.bookings, (val) => {
-  localStorage.setItem('rnd_bookings_v1', JSON.stringify(val));
+  if (!isSupabaseConfigured()) {
+    localStorage.setItem('rnd_bookings_v1', JSON.stringify(val));
+  }
 }, { deep: true });
 
 watch(() => store.teamMembers, (val) => {
@@ -579,7 +582,10 @@ watch(() => store.partners, (val) => {
 // HELPER COUNTERS
 // ==============================================================================
 export function getProgramReservationCount(programId: number): number {
-  return store.bookings.filter(b => b.packageId === programId && b.status !== 'cancelled').length;
+  if (store.bookings.length > 0) {
+    return store.bookings.filter(b => b.packageId === programId && b.status !== 'cancelled').length;
+  }
+  return store.programReservationCounts[programId] ?? 0;
 }
 
 // ==============================================================================
@@ -778,7 +784,8 @@ function mapBookingToDB(b: Booking, validPackageIds?: Set<number>) {
 // ASYNC INITIALIZER, AUTO-SEED & SUPABASE REALTIME SYNC
 // ==============================================================================
 let initPromise: Promise<void> | null = null;
-let realtimeSubscribed = false;
+let publicRealtimeSubscribed = false;
+let bookingsChannel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null;
 
 async function seedEmptySupabaseDatabase() {
   if (!supabase) return null;
@@ -790,7 +797,7 @@ async function seedEmptySupabaseDatabase() {
     .select();
 
   if (insPkgErr) {
-    console.error('Supabase initial packages seed failed:', insPkgErr);
+    console.warn('Supabase initial packages seed skipped (likely requires admin auth):', insPkgErr.message);
     return null;
   }
 
@@ -833,58 +840,20 @@ async function seedEmptySupabaseDatabase() {
     console.warn('Supabase initial partners seed notice:', insPartErr);
   }
 
-  // 5. Seed initial bookings referencing the real inserted package IDs
-  const pkgRows = insertedPkgs || [];
-  const validIds = new Set(pkgRows.map((p: any) => Number(p.id)));
-  const seededBookingsPayload = initialBookings.map((b) => {
-    const matchedPkg = pkgRows.find((p: any) => p.name === b.packageName) || pkgRows[0];
-    return mapBookingToDB(
-      {
-        ...b,
-        packageId: matchedPkg ? Number(matchedPkg.id) : 0
-      },
-      validIds
-    );
-  });
-
-  const { data: insertedBookings, error: insBkErr } = await supabase
-    .from('bookings')
-    .upsert(seededBookingsPayload, { onConflict: 'id', ignoreDuplicates: true })
-    .select();
-
-  if (insBkErr) {
-    console.warn('Supabase initial bookings seed notice:', insBkErr);
-  }
-
   return {
-    pkgs: pkgRows,
+    pkgs: insertedPkgs || [],
     svcs: insertedServices || [],
     team: insertedTeam || [],
-    parts: insertedPartners || [],
-    bks: insertedBookings || []
+    parts: insertedPartners || []
   };
 }
 
-function subscribeRealtime() {
-  if (!supabase || realtimeSubscribed) return;
-  realtimeSubscribed = true;
+function subscribePublicRealtime() {
+  if (!supabase || publicRealtimeSubscribed) return;
+  publicRealtimeSubscribed = true;
 
   supabase
-    .channel('public:trevvelo-sync')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, (payload) => {
-      if (payload.eventType === 'INSERT') {
-        const newBooking = mapBookingFromDB(payload.new);
-        if (!store.bookings.some(b => b.id === newBooking.id)) {
-          store.bookings.unshift(newBooking);
-        }
-      } else if (payload.eventType === 'UPDATE') {
-        const updated = mapBookingFromDB(payload.new);
-        const index = store.bookings.findIndex(b => b.id === updated.id);
-        if (index !== -1) store.bookings[index] = updated;
-      } else if (payload.eventType === 'DELETE') {
-        store.bookings = store.bookings.filter(b => b.id !== payload.old.id);
-      }
-    })
+    .channel('public:trevvelo-catalog')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'packages' }, (payload) => {
       if (payload.eventType === 'INSERT') {
         const created = mapPackageFromDB(payload.new);
@@ -931,6 +900,86 @@ function subscribeRealtime() {
     .subscribe();
 }
 
+function subscribeAdminBookingsRealtime() {
+  if (!supabase || bookingsChannel) return;
+
+  bookingsChannel = supabase
+    .channel('private:trevvelo-bookings')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, (payload) => {
+      if (payload.eventType === 'INSERT') {
+        const newBooking = mapBookingFromDB(payload.new);
+        if (!store.bookings.some(b => b.id === newBooking.id)) {
+          store.bookings.unshift(newBooking);
+        }
+      } else if (payload.eventType === 'UPDATE') {
+        const updated = mapBookingFromDB(payload.new);
+        const index = store.bookings.findIndex(b => b.id === updated.id);
+        if (index !== -1) store.bookings[index] = updated;
+      } else if (payload.eventType === 'DELETE') {
+        store.bookings = store.bookings.filter(b => b.id !== payload.old.id);
+      }
+    })
+    .subscribe();
+}
+
+async function loadPublicBookingCounts() {
+  if (!supabase || !isSupabaseConfigured()) return;
+
+  try {
+    const { data, error } = await supabase.rpc('get_program_booking_counts');
+    if (!error && Array.isArray(data)) {
+      const nextCounts: Record<number, number> = {};
+      for (const row of data) {
+        if (row && row.package_id != null) {
+          nextCounts[Number(row.package_id)] = Number(row.reserved_count || 0);
+        }
+      }
+      store.programReservationCounts = nextCounts;
+    }
+  } catch {
+    // RPC optional until SQL schema is updated
+  }
+}
+
+export async function loadAdminBookings(): Promise<void> {
+  if (!supabase || !isSupabaseConfigured()) return;
+
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData?.session) {
+      clearPrivateBookings();
+      return;
+    }
+
+    const { data: bks, error: bkErr } = await supabase
+      .from('bookings')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (!bkErr && bks) {
+      store.bookings = bks.map(mapBookingFromDB);
+      subscribeAdminBookingsRealtime();
+    } else if (bkErr) {
+      console.warn('Admin bookings load notice:', bkErr.message);
+    }
+  } catch (err) {
+    console.warn('Failed loading admin bookings:', err);
+  }
+}
+
+export function clearPrivateBookings(): void {
+  if (isSupabaseConfigured()) {
+    store.bookings = [];
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('rnd_bookings_v1');
+    }
+  }
+  if (supabase && bookingsChannel) {
+    supabase.removeChannel(bookingsChannel);
+    bookingsChannel = null;
+  }
+}
+
 export async function initializeStore() {
   if (!supabase || !isSupabaseConfigured()) {
     store.isSupabaseConnected = false;
@@ -949,35 +998,33 @@ export async function initializeStore() {
         { data: team, error: teamErr },
         { data: svcs, error: svcErr },
         { data: parts, error: partErr },
-        { data: bks, error: bkErr }
+        { data: sessionData }
       ] = await Promise.all([
         supabase.from('packages').select('*').order('id', { ascending: true }),
         supabase.from('team_members').select('*'),
         supabase.from('services').select('*').order('id', { ascending: true }),
         supabase.from('partners').select('*'),
-        supabase.from('bookings').select('*').order('created_at', { ascending: false })
+        supabase.auth.getSession()
       ]);
 
-      if (pkgErr || teamErr || svcErr || partErr || bkErr) {
-        console.warn('Supabase query notices:', { pkgErr, teamErr, svcErr, partErr, bkErr });
+      if (pkgErr || teamErr || svcErr || partErr) {
+        console.warn('Supabase query notices:', { pkgErr, teamErr, svcErr, partErr });
       }
 
-      const allReadsClean = !pkgErr && !teamErr && !svcErr && !partErr && !bkErr;
-      const allTablesEmpty =
-        allReadsClean &&
+      const publicReadsClean = !pkgErr && !teamErr && !svcErr && !partErr;
+      const allPublicTablesEmpty =
+        publicReadsClean &&
         (pkgs?.length ?? 0) === 0 &&
         (team?.length ?? 0) === 0 &&
         (svcs?.length ?? 0) === 0 &&
-        (parts?.length ?? 0) === 0 &&
-        (bks?.length ?? 0) === 0;
+        (parts?.length ?? 0) === 0;
 
-      if (allTablesEmpty) {
+      if (allPublicTablesEmpty && sessionData?.session) {
         const seeded = await seedEmptySupabaseDatabase();
         if (seeded) {
           store.packages = seeded.pkgs.map(mapPackageFromDB);
           store.teamMembers = seeded.team.map(mapTeamFromDB);
           store.partners = seeded.parts.map(mapPartnerFromDB);
-          store.bookings = seeded.bks.map(mapBookingFromDB);
           if (seeded.svcs.length > 0) {
             store.services = seeded.svcs.map(mapServiceFromDB);
           }
@@ -993,16 +1040,20 @@ export async function initializeStore() {
         if (!partErr && parts) {
           store.partners = parts.map(mapPartnerFromDB);
         }
-        if (!bkErr && bks) {
-          store.bookings = bks.map(mapBookingFromDB);
-        }
         if (!svcErr && svcs && svcs.length > 0) {
           store.services = svcs.map(mapServiceFromDB);
         }
       }
 
-      store.isSupabaseConnected = allReadsClean;
-      subscribeRealtime();
+      store.isSupabaseConnected = publicReadsClean;
+      subscribePublicRealtime();
+
+      if (sessionData?.session) {
+        await loadAdminBookings();
+      } else {
+        clearPrivateBookings();
+        await loadPublicBookingCounts();
+      }
     } catch (err: any) {
       console.error('Failed initializing Supabase store:', err);
       store.syncError = err.message || 'Database connection error';
@@ -1090,14 +1141,23 @@ export const addBooking = async (booking: Omit<Booking, 'id' | 'createdAt' | 'st
     status: 'pending',
     createdAt: new Date().toISOString()
   };
-  store.bookings.unshift(newBooking);
 
   if (supabase && isSupabaseConfigured()) {
     const validIds = new Set(store.packages.map(p => p.id));
     const { error } = await supabase.from('bookings').insert(mapBookingToDB(newBooking, validIds));
     if (error) {
       console.error('Failed saving booking to Supabase:', error);
+    } else {
+      const prevCount = store.programReservationCounts[newBooking.packageId] ?? 0;
+      store.programReservationCounts[newBooking.packageId] = prevCount + 1;
     }
+
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData?.session) {
+      store.bookings.unshift(newBooking);
+    }
+  } else {
+    store.bookings.unshift(newBooking);
   }
 
   return newBooking;

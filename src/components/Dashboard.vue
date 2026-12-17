@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { store } from '../store';
+import { authState, signOutAdmin } from '../auth';
 import { useI18n } from '../i18n';
 
 import DashboardOverview from './dashboard/DashboardOverview.vue';
@@ -53,6 +54,11 @@ const getBadgeCount = (tabId: DashboardTab): number | null => {
 const selectTab = (tabId: DashboardTab) => {
   activeTab.value = tabId;
   isDrawerOpen.value = false;
+};
+
+const handleSignOut = async () => {
+  isDrawerOpen.value = false;
+  await signOutAdmin();
 };
 
 const handleKeydown = (e: KeyboardEvent) => {
@@ -163,6 +169,18 @@ onUnmounted(() => {
                   </button>
                 </div>
               </div>
+
+              <!-- Admin Account & Sign Out inside Drawer -->
+              <div class="dash-account-box">
+                <div v-if="authState.user?.email" class="dash-account-email" :title="authState.user.email">
+                  <span class="dash-account-label">{{ t('dashboard.signedInAs') }}</span>
+                  <span class="dash-account-value" dir="ltr">{{ authState.user.email }}</span>
+                </div>
+                <button type="button" class="dash-signout-btn" @click="handleSignOut">
+                  <span>🚪</span>
+                  <span>{{ t('dashboard.signOut') }}</span>
+                </button>
+              </div>
             </aside>
           </div>
         </Transition>
@@ -226,6 +244,18 @@ onUnmounted(() => {
                 AR
               </button>
             </div>
+          </div>
+
+          <!-- Admin Account & Sign Out inside Desktop Sidebar -->
+          <div class="dash-account-box">
+            <div v-if="authState.user?.email" class="dash-account-email" :title="authState.user.email">
+              <span class="dash-account-label">{{ t('dashboard.signedInAs') }}</span>
+              <span class="dash-account-value" dir="ltr">{{ authState.user.email }}</span>
+            </div>
+            <button type="button" class="dash-signout-btn" @click="handleSignOut">
+              <span>🚪</span>
+              <span>{{ t('dashboard.signOut') }}</span>
+            </button>
           </div>
         </aside>
 
@@ -549,6 +579,62 @@ onUnmounted(() => {
   background: #1A1A1A;
   color: #ffffff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
+.dash-account-box {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #E5E0D8;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dash-account-email {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 4px;
+}
+
+.dash-account-label {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #94a3b8;
+}
+
+.dash-account-value {
+  font-size: 11px;
+  font-weight: 700;
+  color: #334155;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-signout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 9999px;
+  border: 1px solid rgba(244, 63, 94, 0.25);
+  background: #fff1f2;
+  color: #e11d48;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.dash-signout-btn:hover {
+  background: #e11d48;
+  color: #ffffff;
 }
 
 .scrollbar-none::-webkit-scrollbar {

@@ -114,20 +114,32 @@ INSERT INTO storage.buckets (id, name, public)
 VALUES ('tripora-images', 'tripora-images', true)
 ON CONFLICT (id) DO UPDATE SET public = true;
 
+DROP POLICY IF EXISTS "Public Access" ON storage.objects;
+DROP POLICY IF EXISTS "Public Upload Access" ON storage.objects;
+DROP POLICY IF EXISTS "Public Update Access" ON storage.objects;
+DROP POLICY IF EXISTS "Public Delete Access" ON storage.objects;
+DROP POLICY IF EXISTS "Authenticated Upload Access" ON storage.objects;
+DROP POLICY IF EXISTS "Authenticated Update Access" ON storage.objects;
+DROP POLICY IF EXISTS "Authenticated Delete Access" ON storage.objects;
+
 CREATE POLICY "Public Access"
 ON storage.objects FOR SELECT
 USING (bucket_id = 'tripora-images');
 
-CREATE POLICY "Public Upload Access"
+CREATE POLICY "Authenticated Upload Access"
 ON storage.objects FOR INSERT
+TO authenticated
 WITH CHECK (bucket_id = 'tripora-images');
 
-CREATE POLICY "Public Update Access"
+CREATE POLICY "Authenticated Update Access"
 ON storage.objects FOR UPDATE
-USING (bucket_id = 'tripora-images');
+TO authenticated
+USING (bucket_id = 'tripora-images')
+WITH CHECK (bucket_id = 'tripora-images');
 
-CREATE POLICY "Public Delete Access"
+CREATE POLICY "Authenticated Delete Access"
 ON storage.objects FOR DELETE
+TO authenticated
 USING (bucket_id = 'tripora-images');
 
 -- ==============================================================================
@@ -139,22 +151,64 @@ ALTER TABLE public.services ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.partners ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
 
+-- Drop legacy open policies if re-running on an existing project
+DROP POLICY IF EXISTS "Packages are viewable by everyone" ON public.packages;
+DROP POLICY IF EXISTS "Packages are manageable by everyone" ON public.packages;
+DROP POLICY IF EXISTS "Packages are manageable by authenticated admins" ON public.packages;
+
+DROP POLICY IF EXISTS "Team members are viewable by everyone" ON public.team_members;
+DROP POLICY IF EXISTS "Team members are manageable by everyone" ON public.team_members;
+DROP POLICY IF EXISTS "Team members are manageable by authenticated admins" ON public.team_members;
+
+DROP POLICY IF EXISTS "Services are viewable by everyone" ON public.services;
+DROP POLICY IF EXISTS "Services are manageable by everyone" ON public.services;
+DROP POLICY IF EXISTS "Services are manageable by authenticated admins" ON public.services;
+
+DROP POLICY IF EXISTS "Partners are viewable by everyone" ON public.partners;
+DROP POLICY IF EXISTS "Partners are manageable by everyone" ON public.partners;
+DROP POLICY IF EXISTS "Partners are manageable by authenticated admins" ON public.partners;
+
+DROP POLICY IF EXISTS "Bookings are viewable by everyone" ON public.bookings;
+DROP POLICY IF EXISTS "Bookings are viewable by authenticated admins" ON public.bookings;
+DROP POLICY IF EXISTS "Bookings can be inserted by anyone" ON public.bookings;
+DROP POLICY IF EXISTS "Bookings can be managed by anyone" ON public.bookings;
+DROP POLICY IF EXISTS "Bookings can be updated by authenticated admins" ON public.bookings;
+DROP POLICY IF EXISTS "Bookings can be deleted by anyone" ON public.bookings;
+DROP POLICY IF EXISTS "Bookings can be deleted by authenticated admins" ON public.bookings;
+
+-- Public catalog read + Authenticated admin writes
 CREATE POLICY "Packages are viewable by everyone" ON public.packages FOR SELECT USING (true);
-CREATE POLICY "Packages are manageable by everyone" ON public.packages FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Packages are manageable by authenticated admins" ON public.packages FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 CREATE POLICY "Team members are viewable by everyone" ON public.team_members FOR SELECT USING (true);
-CREATE POLICY "Team members are manageable by everyone" ON public.team_members FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Team members are manageable by authenticated admins" ON public.team_members FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 CREATE POLICY "Services are viewable by everyone" ON public.services FOR SELECT USING (true);
-CREATE POLICY "Services are manageable by everyone" ON public.services FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Services are manageable by authenticated admins" ON public.services FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 CREATE POLICY "Partners are viewable by everyone" ON public.partners FOR SELECT USING (true);
-CREATE POLICY "Partners are manageable by everyone" ON public.partners FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Partners are manageable by authenticated admins" ON public.partners FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
-CREATE POLICY "Bookings are viewable by everyone" ON public.bookings FOR SELECT USING (true);
-CREATE POLICY "Bookings can be inserted by anyone" ON public.bookings FOR INSERT WITH CHECK (true);
-CREATE POLICY "Bookings can be managed by anyone" ON public.bookings FOR UPDATE USING (true) WITH CHECK (true);
-CREATE POLICY "Bookings can be deleted by anyone" ON public.bookings FOR DELETE USING (true);
+-- Bookings: anyone can submit a reservation, only authenticated admins can read/update/delete hiker records
+CREATE POLICY "Bookings can be inserted by anyone" ON public.bookings FOR INSERT TO anon, authenticated WITH CHECK (true);
+CREATE POLICY "Bookings are viewable by authenticated admins" ON public.bookings FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Bookings can be updated by authenticated admins" ON public.bookings FOR UPDATE TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Bookings can be deleted by authenticated admins" ON public.bookings FOR DELETE TO authenticated USING (true);
+
+-- Safe aggregate booking counter for public program cards (exposes no personal hiker data)
+CREATE OR REPLACE FUNCTION public.get_program_booking_counts()
+RETURNS TABLE (package_id BIGINT, reserved_count BIGINT)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT package_id, COUNT(*)::BIGINT AS reserved_count
+  FROM public.bookings
+  WHERE package_id IS NOT NULL AND status <> 'cancelled'
+  GROUP BY package_id;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_program_booking_counts() TO anon, authenticated;
 
 -- ==============================================================================
 -- 5. REALTIME REPLICATION

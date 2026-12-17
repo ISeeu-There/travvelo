@@ -11,12 +11,50 @@ import SponsorsSection from "./SponsorsSection.vue";
 import ExpandedCardModal from "./ExpandedCardModal.vue";
 import AllProgramsView from "./AllProgramsView.vue";
 import { useI18n } from "../i18n";
+import { authState, initAuth } from "../auth";
 import Dashboard from "./Dashboard.vue";
+import AdminLogin from "./AdminLogin.vue";
+
+type AppView = 'website' | 'programs' | 'dashboard';
+
+const getViewFromPath = (pathname: string): AppView => {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  if (normalized === '/admin' || normalized.startsWith('/admin/')) return 'dashboard';
+  if (normalized === '/programs' || normalized.startsWith('/programs/')) return 'programs';
+  return 'website';
+};
+
+const getPathFromView = (view: AppView): string => {
+  if (view === 'dashboard') return '/admin';
+  if (view === 'programs') return '/programs';
+  return '/';
+};
 
 const { locale, setLocale, t } = useI18n();
 
-const currentView = ref<'website' | 'programs' | 'dashboard'>('website');
+const currentView = ref<AppView>(
+  typeof window !== 'undefined' ? getViewFromPath(window.location.pathname) : 'website'
+);
 const isAdminDrawerOpen = ref(false);
+
+const navigateTo = (view: AppView, smoothTop = true) => {
+  currentView.value = view;
+  isAdminDrawerOpen.value = false;
+  if (typeof window !== 'undefined') {
+    const targetPath = getPathFromView(view);
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ view }, '', targetPath);
+    }
+    if (smoothTop) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+};
+
+const handlePopState = () => {
+  currentView.value = getViewFromPath(window.location.pathname);
+  isAdminDrawerOpen.value = false;
+};
 
 // Active Card state for expansion
 const activeCard = ref<{
@@ -38,8 +76,7 @@ const closeCard = () => {
 
 const openAllPrograms = () => {
   activeCard.value = null;
-  currentView.value = 'programs';
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  navigateTo('programs');
 };
 provide('openAllPrograms', openAllPrograms);
 
@@ -112,6 +149,8 @@ const smoothScrollTo = (id: string, e: Event) => {
 };
 
 onMounted(() => {
+  initAuth();
+  window.addEventListener('popstate', handlePopState);
   window.addEventListener('mousemove', onMouseMove);
   window.addEventListener('scroll', handleScroll, { passive: true });
   mouseFrameId = requestAnimationFrame(updateMousePosition);
@@ -121,44 +160,47 @@ onMounted(() => {
   document.body.classList.remove('dark-mode', 'dark');
   localStorage.removeItem('theme');
 
-  // Smooth page intro timeline
-  gsap.from('.parent > div', {
-    opacity: 0,
-    scale: 0.94,
-    y: 40,
-    rotation: () => Math.random() * 3 - 1.5, // slight rotation
-    filter: 'blur(8px)',
-    stagger: 0.1,
-    duration: 1.1,
-    ease: 'power3.out',
-    clearProps: 'all'
-  });
+  if (currentView.value === 'website') {
+    // Smooth page intro timeline
+    gsap.from('.parent > div', {
+      opacity: 0,
+      scale: 0.94,
+      y: 40,
+      rotation: () => Math.random() * 3 - 1.5, // slight rotation
+      filter: 'blur(8px)',
+      stagger: 0.1,
+      duration: 1.1,
+      ease: 'power3.out',
+      clearProps: 'all'
+    });
 
-  // Self-drawing logo path logic (handled beautifully in CSS as well, reinforced here with GSAP)
-  gsap.fromTo('.logo-path, .logo-path-accent', 
-    { strokeDashoffset: 100 }, 
-    { strokeDashoffset: 0, duration: 1.5, stagger: 0.2, ease: 'power2.out' }
-  );
+    // Self-drawing logo path logic (handled beautifully in CSS as well, reinforced here with GSAP)
+    gsap.fromTo('.logo-path, .logo-path-accent', 
+      { strokeDashoffset: 100 }, 
+      { strokeDashoffset: 0, duration: 1.5, stagger: 0.2, ease: 'power2.out' }
+    );
 
-  // Premium clip-path reveal of the hero image
-  gsap.fromTo('.hero__bg img', 
-    { clipPath: 'inset(100% 0 0 0)', scale: 1.2 }, 
-    { clipPath: 'inset(0% 0% 0% 0%)', scale: 1.05, duration: 1.8, ease: 'power4.inOut', delay: 0.2 }
-  );
+    // Premium clip-path reveal of the hero image
+    gsap.fromTo('.hero__bg img', 
+      { clipPath: 'inset(100% 0 0 0)', scale: 1.2 }, 
+      { clipPath: 'inset(0% 0% 0% 0%)', scale: 1.05, duration: 1.8, ease: 'power4.inOut', delay: 0.2 }
+    );
 
-  // Destination cards stagger entrance on load
-  gsap.from('.dest-card', {
-    opacity: 0,
-    y: 60,
-    scale: 0.9,
-    stagger: 0.15,
-    duration: 1.2,
-    ease: 'power3.out',
-    delay: 0.8
-  });
+    // Destination cards stagger entrance on load
+    gsap.from('.dest-card', {
+      opacity: 0,
+      y: 60,
+      scale: 0.9,
+      stagger: 0.15,
+      duration: 1.2,
+      ease: 'power3.out',
+      delay: 0.8
+    });
+  }
 });
 
 onUnmounted(() => {
+  window.removeEventListener('popstate', handlePopState);
   window.removeEventListener('mousemove', onMouseMove);
   window.removeEventListener('scroll', handleScroll);
   if (mouseFrameId) cancelAnimationFrame(mouseFrameId);
@@ -173,9 +215,9 @@ onUnmounted(() => {
     <!-- Floating Active Premium Navigation bar -->
     <header class="floating-navbar" :class="{ 'navbar-hidden': !navbarVisible }">
       <div class="navbar-wrapper">
-        <!-- Mobile Menu button (only on mobile in Admin view) -->
+        <!-- Mobile Menu button (only on mobile when signed in on Admin view) -->
         <button
-          v-if="currentView === 'dashboard'"
+          v-if="currentView === 'dashboard' && authState.user"
           type="button"
           class="nav-admin-menu-btn"
           :aria-expanded="isAdminDrawerOpen"
@@ -197,7 +239,7 @@ onUnmounted(() => {
         <!-- Single Brand Logo & Name -->
         <button
           type="button"
-          @click="currentView = 'website'; isAdminDrawerOpen = false"
+          @click="navigateTo('website')"
           class="navbar-brand-group cursor-pointer bg-transparent border-none p-0 text-left shrink-0"
         >
           <svg class="brand-logo" viewBox="0 0 50 50">
@@ -208,8 +250,8 @@ onUnmounted(() => {
         </button>
 
         <div class="nav-right-group">
-          <!-- Language switcher on public website / programs only (moved to sidebar in Admin) -->
-          <div v-if="currentView !== 'dashboard'" dir="ltr" class="lang-switcher">
+          <!-- Language switcher on public website, programs, or unauthenticated /admin login -->
+          <div v-if="currentView !== 'dashboard' || !authState.user" dir="ltr" class="lang-switcher">
             <button 
               @click="setLocale('en')" 
               :class="{ active: locale === 'en' }"
@@ -236,17 +278,17 @@ onUnmounted(() => {
           <div class="nav-cta-wrap flex items-center gap-2">
             <button
               v-if="currentView === 'programs'"
-              @click="currentView = 'website'"
+              @click="navigateTo('website')"
               class="px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 border border-[#E5E0D8] bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer whitespace-nowrap shrink-0"
             >
               ← {{ t('programs.backHome') }}
             </button>
-            <button 
-              @click="currentView = currentView === 'dashboard' ? 'website' : 'dashboard'; isAdminDrawerOpen = false"
-              class="px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 border cursor-pointer whitespace-nowrap shrink-0"
-              :class="currentView === 'dashboard' ? 'bg-amber-400 border-amber-400 text-slate-900 hover:bg-amber-500' : 'border-[#E5E0D8] bg-slate-100 hover:bg-slate-200 text-slate-800'"
+            <button
+              v-if="currentView === 'dashboard'"
+              @click="navigateTo('website')"
+              class="px-3.5 py-1.5 text-xs font-bold rounded-full transition-all duration-200 border bg-amber-400 border-amber-400 text-slate-900 hover:bg-amber-500 cursor-pointer whitespace-nowrap shrink-0"
             >
-              {{ currentView === 'dashboard' ? `🌐 ${t('nav.website')}` : `🔑 ${t('nav.admin')}` }}
+              🌐 {{ t('nav.website') }}
             </button>
             <a href="#contact" @click="smoothScrollTo('contact', $event)" class="nav-premium-btn nav-consult-desktop" v-if="currentView === 'website'">
               {{ t('nav.consult') }}
@@ -293,7 +335,14 @@ onUnmounted(() => {
     <AllProgramsView v-else-if="currentView === 'programs'" />
 
     <div v-else class="dashboard-shell-wrap">
-      <Dashboard v-model:drawer-open="isAdminDrawerOpen" class="flex-1 min-h-0" />
+      <div v-if="authState.isLoading" class="flex-1 flex items-center justify-center py-20">
+        <div class="flex flex-col items-center gap-3 text-slate-500">
+          <div class="w-9 h-9 rounded-full border-3 border-amber-400 border-t-transparent animate-spin"></div>
+          <span class="text-xs font-bold tracking-wide uppercase">{{ t('auth.checkingSession') }}</span>
+        </div>
+      </div>
+      <AdminLogin v-else-if="!authState.user" @back-home="navigateTo('website')" />
+      <Dashboard v-else v-model:drawer-open="isAdminDrawerOpen" class="flex-1 min-h-0" />
     </div>
 
     <!-- Animated Sponsors/Partners Section -->
