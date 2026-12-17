@@ -212,8 +212,12 @@ onUnmounted(() => {
     <!-- Global Premium Spotlight Glow follow -->
     <div class="spotlight-follow" :style="spotlightStyle"></div>
 
-    <!-- Floating Active Premium Navigation bar -->
-    <header class="floating-navbar" :class="{ 'navbar-hidden': !navbarVisible }">
+    <!-- Floating Active Premium Navigation bar (hidden when authenticated inside full-bleed Admin Dashboard) -->
+    <header
+      v-if="currentView !== 'dashboard' || !authState.user"
+      class="floating-navbar"
+      :class="{ 'navbar-hidden': !navbarVisible }"
+    >
       <div class="navbar-wrapper">
         <!-- Mobile Menu button (only on mobile when signed in on Admin view) -->
         <button
@@ -334,7 +338,7 @@ onUnmounted(() => {
 
     <AllProgramsView v-else-if="currentView === 'programs'" />
 
-    <div v-else class="dashboard-shell-wrap">
+    <div v-else :class="authState.user ? 'dashboard-shell-wrap dashboard-shell-wrap--full' : 'dashboard-shell-wrap'">
       <div v-if="authState.isLoading" class="flex-1 flex items-center justify-center py-20">
         <div class="flex flex-col items-center gap-3 text-slate-500">
           <div class="w-9 h-9 rounded-full border-3 border-amber-400 border-t-transparent animate-spin"></div>
@@ -342,7 +346,7 @@ onUnmounted(() => {
         </div>
       </div>
       <AdminLogin v-else-if="!authState.user" @back-home="navigateTo('website')" />
-      <Dashboard v-else v-model:drawer-open="isAdminDrawerOpen" class="flex-1 min-h-0" />
+      <Dashboard v-else v-model:drawer-open="isAdminDrawerOpen" @go-website="navigateTo('website')" class="flex-1 min-h-0" />
     </div>
 
     <!-- Animated Sponsors/Partners Section -->
@@ -520,25 +524,18 @@ onUnmounted(() => {
 .dashboard-shell-wrap {
   width: 100%;
   min-height: 100vh;
-  padding: 80px 8px 24px;
+  padding: 96px 16px 32px;
   display: flex;
   flex-direction: column;
 }
 
-@media (min-width: 768px) {
-  .dashboard-shell-wrap {
-    padding: 112px 24px 24px;
-  }
+.dashboard-shell-wrap--full {
+  padding: 0;
+  min-height: 100vh;
 }
 
 @media (min-width: 1024px) {
-  .dashboard-shell-wrap {
-    padding: 116px 40px 24px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .dashboard-shell-wrap {
+  .dashboard-shell-wrap--full {
     height: 100vh;
     overflow: hidden;
   }

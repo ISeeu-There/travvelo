@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import {
   store,
   addProgram,
@@ -13,6 +13,15 @@ import { useI18n } from '../../i18n';
 import ImageUpload from '../common/ImageUpload.vue';
 import ConfirmDeleteModal from '../common/ConfirmDeleteModal.vue';
 import imgDjurdjura from '../../assets/images/trek_djurdjura_1796738248943.webp';
+
+const props = withDefaults(
+  defineProps<{
+    openCreateSignal?: number;
+  }>(),
+  {
+    openCreateSignal: 0
+  }
+);
 
 const { t, locale } = useI18n();
 
@@ -52,6 +61,18 @@ const createEmptyProgram = () => ({
 });
 
 const form = ref(createEmptyProgram());
+
+watch(
+  () => props.openCreateSignal,
+  (val) => {
+    if (val > 0) {
+      editingProgramId.value = null;
+      form.value = createEmptyProgram();
+      showProgramForm.value = true;
+    }
+  },
+  { immediate: true }
+);
 
 const openAddForm = () => {
   if (showProgramForm.value && editingProgramId.value === null) {
