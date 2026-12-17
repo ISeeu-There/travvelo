@@ -211,10 +211,23 @@ $$;
 GRANT EXECUTE ON FUNCTION public.get_program_booking_counts() TO anon, authenticated;
 
 -- ==============================================================================
--- 5. REALTIME REPLICATION
+-- 5. REALTIME REPLICATION (Idempotent)
 -- ==============================================================================
-ALTER PUBLICATION supabase_realtime ADD TABLE public.packages;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.team_members;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.services;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.partners;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.bookings;
+DO $$
+DECLARE
+  tbl TEXT;
+BEGIN
+  FOREACH tbl IN ARRAY ARRAY['packages', 'team_members', 'services', 'partners', 'bookings']
+  LOOP
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_publication_tables
+      WHERE pubname = 'supabase_realtime'
+        AND schemaname = 'public'
+        AND tablename = tbl
+    ) THEN
+      EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I;', tbl);
+    END IF;
+  END LOOP;
+END
+$$;
